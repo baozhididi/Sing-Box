@@ -16,7 +16,7 @@ MAX_LOCAL_BODY = 4 * 1024 * 1024
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import manage
-except Exception as _exc:  # 管理模块缺失时退化为纯代理
+except Exception as _exc:
     manage = None
     sys.stderr.write("manage module unavailable: %r\n" % (_exc,))
 
@@ -123,8 +123,6 @@ class Handler(socketserver.BaseRequestHandler):
                 upstream.sendall(rest)
             self.request.settimeout(None)
             upstream.settimeout(60)
-            # 读出上游响应头，给非升级响应补上 X-Accel-Buffering: no，
-            # 否则 nginx 会缓冲流式 gRPC-web 的首帧，面板连接检测会超时显示「连接失败」。
             head_buf = b""
             while b"\r\n\r\n" not in head_buf:
                 chunk = upstream.recv(65536)

@@ -1,4 +1,3 @@
-/* 管理页共用小工具 */
 (function (global) {
   var API = 'api/';
 

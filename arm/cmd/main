@@ -200,7 +200,6 @@ case "${1:-}" in
             fail "SOCKS 端口、混合代理端口和 API 端口不能相同"
         fi
         save_ports
-        # 每次安装给一个唯一 id（APPDEST 随安装重建），用于「本次安装首次打开」的提示弹窗
         if [ ! -s "${APPDEST}/.install-id" ]; then
             date +%s%N > "${APPDEST}/.install-id" 2>/dev/null || true
         fi

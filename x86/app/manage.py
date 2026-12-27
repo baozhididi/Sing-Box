@@ -11,7 +11,6 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -33,7 +32,6 @@ RESERVED_TAGS = {"proxy", "auto", "direct", "block", "dns"}
 _restart_lock = threading.Lock()
 
 
-# ---------------------------------------------------------------- 基础设施
 def _json(status, obj, extra=None):
     body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
     headers = [(b"Content-Type", b"application/json; charset=utf-8")]
@@ -102,7 +100,6 @@ def check_config(text):
     try:
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(text)
-        # 校验时把 dashboard 路径指向真实面板，避免误报
         proc = subprocess.run(
             [SB_BIN, "check", "-c", tmp],
             env=_sb_env(), capture_output=True, timeout=60,
@@ -129,7 +126,6 @@ def save_config(text):
             shutil.copy2(CONFIG_FILE, os.path.join(BACKUP_DIR, "config-%s.json" % stamp))
         except OSError:
             pass
-        # 只保留最近 20 份
         try:
             files = sorted(
                 (os.path.join(BACKUP_DIR, n) for n in os.listdir(BACKUP_DIR) if n.startswith("config-")),
@@ -233,7 +229,6 @@ def _sb_version():
     except Exception as exc:
         return "读取失败：%s" % exc
 
-# ---------------------------------------------------------------- 订阅解析
 def _b64(text):
     s = re.sub(r"\s+", "", text).replace("-", "+").replace("_", "/")
     s += "=" * (-len(s) % 4)
@@ -745,7 +740,6 @@ def build_config(current_text, nodes, selector=True):
     return json.dumps(cfg, ensure_ascii=False, indent=2) + "\n"
 
 
-# ---------------------------------------------------------------- 订阅存储
 def load_subs():
     try:
         with open(SUBS_FILE, "r", encoding="utf-8") as f:
@@ -778,7 +772,6 @@ def collect_nodes(items):
     return nodes, notes
 
 
-# ---------------------------------------------------------------- 路由入口
 
 def handle(method, path, headers, body):
     """path 已剥掉网关前缀。返回 (status, headers, body) 或 None（不归我管）。"""
@@ -907,16 +900,6 @@ def _api(method, action, headers, body):
         ok, msg = restart_singbox()
         return _json(200 if ok else 500, {"ok": ok, "message": msg, "log": log_tail(30)})
 
-    if action == "clientlog" and method == "POST":
-        data = _payload(body)
-        try:
-            os.makedirs(VAR_DIR, exist_ok=True)
-            with open(os.path.join(VAR_DIR, "client.log"), "a", encoding="utf-8") as f:
-                f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + json.dumps(data, ensure_ascii=False)[:2000] + "\n")
-        except OSError:
-            pass
-        return _json(200, {"ok": True})
-
     if action == "log" and method == "GET":
         return _json(200, {"content": log_tail(200)})
 
@@ -978,7 +961,6 @@ def _api(method, action, headers, body):
 
     return _json(404, {"error": "unknown endpoint"})
 
-# ---------------------------------------------------------------- 端口同步（命令行）
 def sync_ports_cli():
     """把配置里的入站/API 端口对齐到向导端口；有改动就先备份。"""
     targets = {
@@ -998,7 +980,6 @@ def sync_ports_cli():
         if want and str(ob.get("listen_port")) != str(want):
             changed.append("%s: %s -> %s" % (ob.get("tag"), ob.get("listen_port"), want))
             ob["listen_port"] = int(want)
-    # 面板走 sing-box 内置 api 服务（gRPC-web + 官方 dashboard 静态页）
     services = cfg.get("services")
     if not isinstance(services, list):
         services = []
@@ -1029,11 +1010,6 @@ def sync_ports_cli():
         api_sv["access_control_allow_private_network"] = True
         changed.append("api: 允许私有网络")
     cfg["services"] = services
-    # 清掉此前试验过的 clash_api
-    exp = cfg.get("experimental")
-    if isinstance(exp, dict) and "clash_api" in exp:
-        exp.pop("clash_api", None)
-        changed.append("移除 clash_api")
     if not changed:
         return 0
     try:
