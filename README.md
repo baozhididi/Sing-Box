@@ -1,4 +1,8 @@
-# Sing-Box
+<p align="center">
+  <img src="assets/icon.png" width="128" alt="Sing-Box">
+</p>
+
+<h1 align="center">Sing-Box</h1>
 
 <p align="center">飞牛 fnOS 原生应用 Sing-Box · 代理服务端 + 配置/订阅管理页 + 官方 Web 控制面板</p>
 
@@ -7,6 +11,10 @@
   <img src="https://img.shields.io/badge/platform-x86__64%20%7C%20ARM64-22c55e?style=flat-square" alt="platform">
   <img src="https://img.shields.io/badge/version-1.0.1-34d399?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/runtime-native%20process-8b5cf6?style=flat-square" alt="runtime">
+</p>
+
+<p align="center">
+  <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a>
 </p>
 
 ## 这是什么
@@ -72,6 +80,7 @@ app/bin/sing-box ── experimental.cache_file（cache.db）
 ├── x86/                    # x86_64 源码（manifest + cmd + wizard + app + 图标）
 ├── arm/                    # ARM64 源码（与 x86 同步，仅 platform 与二进制不同）
 ├── preflight.sh            # 构建前自检脚本
+├── assets/                 # README 用图
 ├── CHANGELOG.md
 └── README.md
 ```
