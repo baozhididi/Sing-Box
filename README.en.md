@@ -106,8 +106,6 @@ x86/
 
 ## Install
 
-**App Center**: search "Sing-Box" and install after listing.
-
 **Manual**: download the `.fpk` for your architecture from [Releases](https://github.com/baozhididi/Sing-Box/releases).
 
 1. fnOS App Center → manual install → select the `.fpk`

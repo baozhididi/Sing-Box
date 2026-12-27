@@ -106,8 +106,6 @@ x86/
 
 ## 安装
 
-**应用中心**：上架后直接搜索「Sing-Box」安装。
-
 **手动安装**：从 [Releases](https://github.com/baozhididi/Sing-Box/releases) 下载对应架构（`x86` / `arm`）的 `.fpk`。
 
 1. fnOS 应用中心 → 手动安装，选择 `.fpk`
