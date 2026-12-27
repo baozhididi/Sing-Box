@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Sing-Box · 服务日志</title>
+<link rel="stylesheet" href="styles.css">
+<style>.iconbtn.on{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 45%,transparent)}.iconbtn.on:hover{background:var(--acc);color:#fff}</style>
+<style>
+main{padding:16px;display:block}
+.card{max-width:none}
+#log{min-height:240px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <a class="iconbtn" href="index.html" title="返回">
+    <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+  </a>
+  <div class="brand">
+    <img src="icon.png" alt="Sing-Box">
+    <div class="brand-text">
+      <div class="brand-name">服务日志 <span id="dot" class="dot"></span></div>
+      <div class="brand-sub">最近 200 行</div>
+    </div>
+  </div>
+  <span class="spacer"></span>
+  <div class="toolbar">
+    <button class="iconbtn" id="btn-auto" title="自动刷新">
+      <svg viewBox="0 0 24 24"><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle cx="12" cy="12" r="2.2"/></svg>
+    </button>
+    <button class="iconbtn" id="btn-refresh" title="刷新">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 5v6h-6"/></svg>
+    </button>
+    <a class="iconbtn" id="btn-open" href="../dashboard/" title="打开面板">
+      <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+    </a>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">Sing-Box 运行日志</div>
+        <div class="muted" id="logpath">—</div>
+      </div>
+      <div class="muted" id="loginfo"></div>
+    </div>
+    <textarea id="log" readonly></textarea>
+  </div>
+</main>
+
+<script src="common.js"></script>
+<script>
+(function(){
+  var $ = SB.$, api = SB.api;
+  var auto = false, timer = null;
+
+  function load(){
+    api('log').then(function(j){
+      var el = $('log');
+      var atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 40;
+      el.value = j.content || '';
+      if (atBottom) el.scrollTop = el.scrollHeight;
+      $('loginfo').textContent = '更新于 ' + new Date().toLocaleTimeString();
+    });
+  }
+  api('status').then(function(j){
+    SB.setDot($('dot'), j.running);
+    $('logpath').textContent = (j.paths && j.paths.log) || '—';
+  }).catch(function(){ SB.setDot($('dot'), false); });
+
+  $('btn-refresh').onclick = load;
+  $('btn-auto').onclick = function(){
+    auto = !auto;
+    this.classList.toggle('on', auto);
+    if (auto) { load(); timer = setInterval(load, 3000); }
+    else if (timer) { clearInterval(timer); timer = null; }
+  };
+  function fitLog(){
+    var el = $('log');
+    if (!el) return;
+    var top = el.getBoundingClientRect().top + window.scrollY;
+    el.style.minHeight = Math.max(240, window.innerHeight - top - 18) + 'px';
+  }
+  window.addEventListener('resize', fitLog);
+  $('btn-open').onclick = function(){ this.href = '../dashboard/?v=' + Date.now(); };
+  load();
+  setTimeout(fitLog, 60);
+})();
+</script>
+</body>
+</html>

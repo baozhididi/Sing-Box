@@ -1,0 +1,59 @@
+[
+  {
+    "stepTitle": "端口设置",
+    "items": [
+      {
+        "type": "text",
+        "field": "wizard_socks_port",
+        "label": "SOCKS 端口",
+        "initValue": "52333",
+        "rules": [
+          {
+            "required": true,
+            "message": "请填写 SOCKS 端口"
+          },
+          {
+            "pattern": "^[0-9]+$",
+            "message": "端口只能是数字"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_mixed_port",
+        "label": "混合代理端口",
+        "initValue": "52334",
+        "rules": [
+          {
+            "required": true,
+            "message": "请填写混合代理端口"
+          },
+          {
+            "pattern": "^[0-9]+$",
+            "message": "端口只能是数字"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_api_port",
+        "label": "内置面板 API 端口",
+        "initValue": "52778",
+        "rules": [
+          {
+            "required": true,
+            "message": "请填写内置面板 API 端口"
+          },
+          {
+            "pattern": "^[0-9]+$",
+            "message": "端口只能是数字"
+          }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "三个端口不能相同，也不能被其他程序占用。API 端口只监听本机，供内置面板使用；面板入口在飞牛桌面打开。"
+      }
+    ]
+  }
+]

@@ -1,0 +1,4 @@
+#!/bin/bash
+set -u
+mkdir -p "${TRIM_PKGVAR}" 2>/dev/null
+exit 0

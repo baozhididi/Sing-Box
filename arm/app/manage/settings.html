@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Sing-Box · 关于</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+main{padding:16px;display:block}
+.appver{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 13px 0 10px;border-radius:999px;
+  font-size:12.5px;font-weight:700;color:var(--fg);text-decoration:none;
+  background:transparent;border:1px solid transparent;box-shadow:0 2px 6px rgba(0,0,0,.18);
+  transition:transform .15s,box-shadow .15s,background .15s,border-color .15s,color .15s}
+.appver .ghmark{width:16px;height:16px;display:block}
+.appver:hover{background:var(--acc-soft);border-color:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--acc);
+  transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.appver.gray{color:var(--dim);background:var(--panel2);border-color:var(--line);font-weight:600}
+.appver.gray:hover{color:var(--acc);background:var(--acc-soft);
+  border-color:color-mix(in srgb,var(--acc) 45%,transparent);
+  transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.modules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%}
+@media (max-width:980px){.modules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.modules{grid-template-columns:minmax(0,1fr)}}
+.module{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 16px;
+  box-shadow:0 2px 10px rgba(0,0,0,.14);transition:border-color .15s,box-shadow .15s}
+.module:hover{border-color:color-mix(in srgb,var(--acc) 35%,var(--line));box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.module-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.module-ico{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  background:var(--acc-soft);color:var(--acc);flex:none}
+.module-ico svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7}
+.module-title{font-size:13px;font-weight:700;letter-spacing:.03em}
+.module-title small{display:block;font-size:11px;font-weight:400;color:var(--dim);letter-spacing:0}
+.rows{display:flex;flex-direction:column}
+.krow{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:8px 0;
+  border-bottom:1px dashed var(--line);font-size:12.5px}
+.krow:last-child{border-bottom:none;padding-bottom:0}
+.krow:first-child{padding-top:0}
+.krow .k{color:var(--dim);flex:none}
+.krow .v{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;text-align:right;
+  word-break:break-all;color:var(--fg)}
+.verline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.vnum{font-size:26px;font-weight:800;letter-spacing:.01em;color:var(--acc);line-height:1.15}
+.relnote{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
+.relmeta{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--dim);margin-bottom:7px}
+.reltext{font-size:12px;color:var(--dim);line-height:1.65;display:-webkit-box;-webkit-line-clamp:3;
+  -webkit-box-orient:vertical;overflow:hidden}
+.reltext b{color:var(--fg);font-weight:600}
+.ghbtn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:8px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--fg);text-decoration:none;
+  font-size:12px;transition:transform .15s,box-shadow .15s,border-color .15s,color .15s;
+  box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.ghbtn .ghimg{width:15px;height:15px;display:block}
+.ghbtn:hover{border-color:var(--acc);color:var(--acc);transform:translateY(-2px);
+  box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.portrow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;
+  border-bottom:1px dashed var(--line)}
+.portrow:last-child{border-bottom:none;padding-bottom:0}
+.portrow:first-child{padding-top:0}
+.portrow .pl{display:flex;flex-direction:column;gap:1px}
+.portrow .pn{font-size:12.5px}
+.portrow .pd{font-size:11px;color:var(--dim)}
+.portrow .pv{font-size:16px;font-weight:700;font-family:ui-monospace,Menlo,monospace;color:var(--acc)}
+.portrow .pv small{font-size:10.5px;color:var(--dim);font-weight:400}
+</style>
+</head>
+<body>
+<header>
+  <a class="iconbtn" href="index.html" title="返回">
+    <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+  </a>
+  <div class="brand">
+    <img src="icon.png" alt="Sing-Box">
+    <div class="brand-text">
+      <div class="brand-name">Sing-Box <span id="dot" class="dot"></span></div>
+      <div class="brand-sub">关于</div>
+    </div>
+  </div>
+  <span class="spacer"></span>
+  <div class="toolbar">
+    <button class="appver gray" id="h-ver" type="button" title="打开项目仓库" onclick="window.open('https://github.com/baozhididi/Sing-Box','_blank','noopener')">
+      <img class="ghmark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PGNpcmNsZSBjeD0iOCIgY3k9IjgiIHI9IjgiIGZpbGw9IiMxMTEiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDgpIHNjYWxlKDAuNjYpIHRyYW5zbGF0ZSgtOCAtOCkiPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik04IDBDMy41OCAwIDAgMy41OCAwIDhjMCAzLjU0IDIuMjkgNi41MyA1LjQ3IDcuNTkuNC4wNy41NS0uMTcuNTUtLjM4IDAtLjE5LS4wMS0uODItLjAxLTEuNDktMi4wMS4zNy0yLjUzLS40OS0yLjY5LS45NC0uMDktLjIzLS40OC0uOTQtLjgyLTEuMTMtLjI4LS4xNS0uNjgtLjUyLS4wMS0uNTMuNjMtLjAxIDEuMDguNTggMS4yMy44Mi43MiAxLjIxIDEuODcuODcgMi4zMy42Ni4wNy0uNTIuMjgtLjg3LjUxLTEuMDctMS43OC0uMi0zLjY0LS44OS0zLjY0LTMuOTUgMC0uODcuMzEtMS41OS44Mi0yLjE1LS4wOC0uMi0uMzYtMS4wMi4wOC0yLjEyIDAgMCAuNjctLjIxIDIuMi44Mi42NC0uMTggMS4zMi0uMjcgMi0uMjdzMS4zNi4wOSAyIC4yN2MxLjUzLTEuMDQgMi4yLS44MiAyLjItLjgyLjQ0IDEuMS4xNiAxLjkyLjA4IDIuMTIuNTEuNTYuODIgMS4yNy44MiAyLjE1IDAgMy4wNy0xLjg3IDMuNzUtMy42NSAzLjk1LjI5LjI1LjU0LjczLjU0IDEuNDggMCAxLjA3LS4wMSAxLjkzLS4wMSAyLjIgMCAuMjEuMTUuNDYuNTUuMzhBOC4wMSA4LjAxIDAgMCAwIDE2IDhjMC00LjQyLTMuNTgtOC04LTh6Ii8+PC9nPjwvc3ZnPg==" alt="GitHub">
+      <span id="h-vertext">v—</span>
+    </button>
+    <button class="appver gray" id="btn-help" type="button" title="面板访问说明">
+      <svg class="ghmark" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:1.7"><path d="M7 18h10a3.5 3.5 0 0 0 .5-6.95A5 5 0 0 0 8 10a4 4 0 0 0-1 7.9z"/></svg>
+      <span>Cloudflare Tunnel</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="modules">
+
+    <div class="module">
+      <div class="module-head">
+        <span class="module-ico">
+          <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+        </span>
+        <div class="module-title">Sing-Box 版本<small>当前内置内核版本</small></div>
+      </div>
+      <div class="verline">
+        <span class="vnum" id="i-ver">—</span>
+        <a class="ghbtn" id="gh-link" href="https://github.com/SagerNet/sing-box" target="_blank" rel="noopener">
+          <img class="ghimg" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PGNpcmNsZSBjeD0iOCIgY3k9IjgiIHI9IjgiIGZpbGw9IiMxMTEiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDgpIHNjYWxlKDAuNjYpIHRyYW5zbGF0ZSgtOCAtOCkiPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik04IDBDMy41OCAwIDAgMy41OCAwIDhjMCAzLjU0IDIuMjkgNi41MyA1LjQ3IDcuNTkuNC4wNy41NS0uMTcuNTUtLjM4IDAtLjE5LS4wMS0uODItLjAxLTEuNDktMi4wMS4zNy0yLjUzLS40OS0yLjY5LS45NC0uMDktLjIzLS40OC0uOTQtLjgyLTEuMTMtLjI4LS4xNS0uNjgtLjUyLS4wMS0uNTMuNjMtLjAxIDEuMDguNTggMS4yMy44Mi43MiAxLjIxIDEuODcuODcgMi4zMy42Ni4wNy0uNTIuMjgtLjg3LjUxLTEuMDctMS43OC0uMi0zLjY0LS44OS0zLjY0LTMuOTUgMC0uODcuMzEtMS41OS44Mi0yLjE1LS4wOC0uMi0uMzYtMS4wMi4wOC0yLjEyIDAgMCAuNjctLjIxIDIuMi44Mi42NC0uMTggMS4zMi0uMjcgMi0uMjdzMS4zNi4wOSAyIC4yN2MxLjUzLTEuMDQgMi4yLS44MiAyLjItLjgyLjQ0IDEuMS4xNiAxLjkyLjA4IDIuMTIuNTEuNTYuODIgMS4yNy44MiAyLjE1IDAgMy4wNy0xLjg3IDMuNzUtMy42NSAzLjk1LjI5LjI1LjU0LjczLjU0IDEuNDggMCAxLjA3LS4wMSAxLjkzLS4wMSAyLjIgMCAuMjEuMTUuNDYuNTUuMzhBOC4wMSA4LjAxIDAgMCAwIDE2IDhjMC00LjQyLTMuNTgtOC04LTh6Ii8+PC9nPjwvc3ZnPg==" alt="GitHub">
+          GitHub
+        </a>
+      </div>
+      <div class="relnote">
+        <div class="relmeta" id="i-reldate">—</div>
+        <div class="reltext" id="i-relnotes">—</div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-head">
+        <span class="module-ico">
+          <svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>
+        </span>
+        <div class="module-title">运行状态<small>服务进程与节点</small></div>
+      </div>
+      <div class="rows">
+        <div class="krow"><span class="k">运行时长</span><span class="v" id="i-uptime">—</span></div>
+        <div class="krow"><span class="k">进程 PID</span><span class="v" id="i-pid">—</span></div>
+        <div class="krow"><span class="k">节点数</span><span class="v" id="i-nodes">—</span></div>
+        <div class="krow"><span class="k">订阅数</span><span class="v" id="i-subs">—</span></div>
+        <div class="krow"><span class="k">备份数</span><span class="v" id="i-backups">—</span></div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-head">
+        <span class="module-ico">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </span>
+        <div class="module-title">端口<small>本地监听端口</small></div>
+      </div>
+      <div class="portrow">
+        <span class="pl"><span class="pn">SOCKS</span><span class="pd">标准 socks5 代理</span></span>
+        <span class="pv" id="i-socks">—</span>
+      </div>
+      <div class="portrow">
+        <span class="pl"><span class="pn">混合代理</span><span class="pd">HTTP + SOCKS 同端口</span></span>
+        <span class="pv" id="i-mixed">—</span>
+      </div>
+      <div class="portrow">
+        <span class="pl"><span class="pn">API / 面板</span><span class="pd">仅本机访问</span></span>
+        <span class="pv" id="i-api">—</span>
+      </div>
+    </div>
+
+    <div class="module" style="grid-column:1/-1">
+      <div class="module-head">
+        <span class="module-ico">
+          <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        </span>
+        <div class="module-title">路径<small>配置与数据存放位置</small></div>
+      </div>
+      <div class="rows">
+        <div class="krow"><span class="k">配置文件</span><span class="v" id="i-p-config">—</span></div>
+        <div class="krow"><span class="k">数据目录</span><span class="v" id="i-p-data">—</span></div>
+        <div class="krow"><span class="k">面板目录</span><span class="v" id="i-p-dash">—</span></div>
+        <div class="krow"><span class="k">缓存文件</span><span class="v" id="i-p-cache">—</span></div>
+        <div class="krow"><span class="k">订阅记录</span><span class="v" id="i-p-subs">—</span></div>
+        <div class="krow"><span class="k">日志文件</span><span class="v" id="i-p-log">—</span></div>
+        <div class="krow"><span class="k">网关 socket</span><span class="v" id="i-p-sock">—</span></div>
+      </div>
+    </div>
+
+  </div>
+
+<div class="modal-mask" id="modal-help">
+  <div class="modal notice">
+    <img class="notice-ico" src="icon.png" alt="">
+    <div class="notice-brand">Sing-Box</div>
+    <div class="notice-ver" id="help-ver">v1.0.1</div>
+    <div class="notice-body">
+      <p>Sing-Box 原生 Web 控制面板是本应用的内置面板，<b>无法通过手机 App 的中继通道访问</b>：中继模式只转发应用入口，不转发面板端口及其长连接请求，因此直接访问会被拒绝连接。这属于通道能力限制，并非故障。</p>
+      <div class="notice-sec">推荐方案：Cloudflare Tunnel 反向代理</div>
+      <ol class="notice-list">
+        <li>在 Cloudflare Zero Trust → Networks → Tunnels 中，为面板端口添加一条 Public Hostname，指向本机面板端口（默认 <b>52778</b>）。</li>
+        <li>保存后复制生成的访问地址。</li>
+        <li>在手机 App 的面板入口填入该地址，即可正常打开面板。</li>
+      </ol>
+      <div class="notice-sec">安全建议</div>
+      <ul class="notice-list">
+        <li>隧道只发布面板，不额外暴露其他端口。</li>
+        <li>建议为该域名启用 Cloudflare Access（邮箱验证或一次性验证码），避免面板直接暴露在公网。</li>
+        <li>更换或停用地址时，直接在 Cloudflare 后台调整，无需改动本应用。</li>
+      </ul>
+      <div class="notice-note">浏览器（Web 页面）访问不受此限制。</div>
+    </div>
+    <div class="modal-actions">
+      <button class="primary" id="help-ok">关闭</button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script src="common.js"></script>
+<script>
+(function(){
+  var $ = SB.$, api = SB.api;
+
+  var RELEASE = {
+    version: '1.14.11',
+    date: '2026-12-23',
+    notes: '<b>1.14.11</b> 修复若干问题与细节改进；<b>1.14.10</b> 移除 CCM / OCM 服务，桌面端不再提供 32 位构建；<b>1.14.9</b> iOS / tvOS 拒绝 tun.loopback_address，另有修复与改进……'
+  };
+
+  function parseVersion(text){
+    var m = /sing-box version\s+([^\s]+)/i.exec(text || '');
+    return m ? m[1] : '';
+  }
+
+  function fill(j){
+    var p = j.ports || {}, paths = j.paths || {};
+    SB.setDot($('dot'), j.running);
+    $('h-vertext').textContent = 'v' + (j.version || '?');
+    if (j.version) $('help-ver').textContent = 'v' + j.version;
+
+    var raw = j.singboxVersion || '';
+    var ver = parseVersion(raw);
+    $('i-ver').textContent = ver ? 'v' + ver : '—';
+    $('i-reldate').textContent = '发布于 ' + RELEASE.date;
+    $('i-relnotes').innerHTML = RELEASE.notes;
+
+    $('i-uptime').textContent = j.running ? SB.fmtUptime(j.uptime) : '—';
+    $('i-pid').textContent = j.pid || '—';
+    $('i-nodes').textContent = j.nodeCount || 0;
+    $('i-subs').textContent = j.subsCount || 0;
+    $('i-backups').textContent = j.backupCount || 0;
+
+    $('i-socks').textContent = p.socks || '—';
+    $('i-mixed').textContent = p.mixed || '—';
+    $('i-api').innerHTML = (p.api || '—') + ' <small>127.0.0.1</small>';
+
+    $('i-p-config').textContent = paths.config || '—';
+    $('i-p-data').textContent = paths.data || '—';
+    $('i-p-dash').textContent = paths.dashboard || '—';
+    $('i-p-cache').textContent = paths.cache || '—';
+    $('i-p-subs').textContent = paths.subscriptions || '—';
+    $('i-p-log').textContent = paths.log || '—';
+    $('i-p-sock').textContent = paths.socket || '—';
+  }
+  function load(){ api('status').then(fill).catch(function(){ SB.setDot($('dot'), false); }); }
+
+
+  var help = $('modal-help');
+  $('btn-help').onclick = function(){ help.classList.add('act'); };
+  $('help-ok').onclick = function(){ help.classList.remove('act'); };
+  help.onclick = function(e){ if (e.target === help) help.classList.remove('act'); };
+
+  load();
+  setInterval(load, 15000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+#!/bin/bash
+set -u
+
+APPNAME="com.singbox.server"
+GATEWAY_PREFIX="/app/com-singbox-server"
+VAR_DIR="${TRIM_PKGVAR}"
+APPDEST="${TRIM_APPDEST}"
+APP_VER="${TRIM_APPVER:-1.0.1}"
+BIN="${APPDEST}/bin/sing-box"
+PROXY="${APPDEST}/proxy.py"
+DASHBOARD_SRC="${APPDEST}/dashboard"
+DASHBOARD_DIR="${VAR_DIR}/dashboard"
+DASHBOARD_VERSION="${VAR_DIR}/dashboard.version"
+SB_PID="${VAR_DIR}/sing-box.pid"
+PROXY_PID="${VAR_DIR}/proxy.pid"
+SB_LOG="${VAR_DIR}/sing-box.log"
+PROXY_LOG="${VAR_DIR}/proxy.log"
+INFO_LOG="${VAR_DIR}/info.log"
+PORTS_CONF="${VAR_DIR}/ports.conf"
+TEMPLATE="${APPDEST}/config.default.json"
+SOCKET="${APPDEST}/app.sock"
+API_PORT="${wizard_api_port:-}"
+SOCKS_PORT="${wizard_socks_port:-}"
+MIXED_PORT="${wizard_mixed_port:-}"
+CONFIG_DIR=""
+CONFIG_FILE=""
+
+fail() {
+    [ -n "${TRIM_TEMP_LOGFILE:-}" ] && echo "$1" >> "${TRIM_TEMP_LOGFILE}" 2>/dev/null
+    echo "$(date '+%F %T') - $1" >> "$INFO_LOG" 2>/dev/null
+    stop_all >/dev/null 2>&1 || true
+    exit 1
+}
+
+pid_of() {
+    [ -r "$1" ] || return 1
+    local p
+    p=$(head -n 1 "$1" 2>/dev/null | tr -d '[:space:]')
+    case "$p" in ''|*[!0-9]*) return 1;; esac
+    kill -0 "$p" 2>/dev/null && echo "$p"
+}
+
+valid_port() {
+    case "$1" in ''|*[!0-9]*) return 1;; esac
+    [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
+}
+
+load_ports() {
+    if [ -r "$PORTS_CONF" ]; then
+        . "$PORTS_CONF"
+    fi
+    SOCKS_PORT="${SOCKS_PORT:-${SAVED_SOCKS_PORT:-52333}}"
+    MIXED_PORT="${MIXED_PORT:-${SAVED_MIXED_PORT:-52334}}"
+    API_PORT="${API_PORT:-${SAVED_API_PORT:-52778}}"
+    valid_port "$SOCKS_PORT" || SOCKS_PORT=52333
+    valid_port "$MIXED_PORT" || MIXED_PORT=52334
+    valid_port "$API_PORT" || API_PORT=52778
+}
+
+save_ports() {
+    printf 'SAVED_SOCKS_PORT=%s\nSAVED_MIXED_PORT=%s\nSAVED_API_PORT=%s\n' "$SOCKS_PORT" "$MIXED_PORT" "$API_PORT" > "$PORTS_CONF" 2>/dev/null || true
+}
+
+load_config_dir() {
+    for p in ${TRIM_DATA_SHARE_PATHS:-}; do
+        if [ -n "$p" ] && [ -d "$p" ]; then CONFIG_DIR="$p"; break; fi
+    done
+    if [ -z "$CONFIG_DIR" ]; then
+        for p in "$(dirname "$APPDEST")/shares/sing-box" "/var/apps/${APPNAME}/shares/sing-box" "/vol1/@appshare/sing-box"; do
+            if [ -d "$p" ]; then CONFIG_DIR="$p"; break; fi
+        done
+    fi
+    [ -n "$CONFIG_DIR" ] || CONFIG_DIR="$VAR_DIR"
+    CONFIG_FILE="${CONFIG_DIR}/config.json"
+}
+
+ensure_dashboard() {
+    local want
+    want=$(cksum "${DASHBOARD_SRC}/index.html" 2>/dev/null | awk '{print $1"-"$2}')
+    if [ ! -f "${DASHBOARD_DIR}/index.html" ] || [ ! -r "$DASHBOARD_VERSION" ] || [ "$(cat "$DASHBOARD_VERSION" 2>/dev/null)" != "${want}" ]; then
+        [ -d "$DASHBOARD_SRC" ] || fail "内置面板目录缺失：$DASHBOARD_SRC"
+        rm -rf "$DASHBOARD_DIR"
+        cp -R "$DASHBOARD_SRC" "$DASHBOARD_DIR" || fail "复制内置面板失败：$DASHBOARD_DIR"
+        printf '%s\n' "$want" > "$DASHBOARD_VERSION"
+    fi
+}
+
+ensure_config() {
+    if [ ! -f "$CONFIG_FILE" ]; then
+        [ -d "$CONFIG_DIR" ] || mkdir -p "$CONFIG_DIR" || fail "配置目录不可用：$CONFIG_DIR"
+        [ -r "$TEMPLATE" ] || fail "默认配置模板缺失：$TEMPLATE"
+        sed \
+            -e "s|__SOCKS_PORT__|${SOCKS_PORT}|g" \
+            -e "s|__MIXED_PORT__|${MIXED_PORT}|g" \
+            -e "s|__API_PORT__|${API_PORT}|g" \
+            -e "s|__CACHE_PATH__|${VAR_DIR}/cache.db|g" \
+            -e "s|__DASHBOARD_PATH__|${DASHBOARD_DIR}|g" \
+            "$TEMPLATE" > "${CONFIG_FILE}.tmp" || fail "写入配置失败：$CONFIG_FILE"
+        mv "${CONFIG_FILE}.tmp" "$CONFIG_FILE" || fail "写入配置失败：$CONFIG_FILE"
+    fi
+}
+
+find_python() {
+    for p in "${SING_BOX_PYTHON:-}" /var/apps/python312/target/bin/python3 \
+             /var/apps/python311/target/bin/python3 /usr/bin/python3; do
+        [ -n "$p" ] && [ -x "$p" ] && { echo "$p"; return 0; }
+    done
+    return 1
+}
+
+sync_ports() {
+    local py
+    py=$(find_python) || return 0
+    [ -f "${APPDEST}/manage.py" ] || return 0
+    SOCKS_PORT="$SOCKS_PORT" MIXED_PORT="$MIXED_PORT" API_PORT="$API_PORT" \
+        TRIM_APPDEST="$APPDEST" VAR_DIR="$VAR_DIR" CONFIG_FILE="$CONFIG_FILE" \
+        "$py" "${APPDEST}/manage.py" sync-ports >> "$INFO_LOG" 2>&1 || true
+}
+
+start_singbox() {
+    if pid_of "$SB_PID" >/dev/null; then return 0; fi
+    [ -x "$BIN" ] || fail "sing-box 二进制不存在或不可执行：$BIN"
+    : >> "$SB_LOG"
+    (
+        export LD_LIBRARY_PATH="${APPDEST}/bin${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+        cd "$CONFIG_DIR" || exit 1
+        exec nohup "$BIN" run -c "$CONFIG_FILE" >> "$SB_LOG" 2>&1
+    ) &
+    echo "$!" > "$SB_PID"
+    local i code
+    i=0
+    while [ "$i" -lt 40 ]; do
+        if ! kill -0 "$(cat "$SB_PID" 2>/dev/null)" 2>/dev/null; then
+            fail "sing-box 启动后立即退出，请查看 ${SB_LOG}"
+        fi
+        code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "http://127.0.0.1:${API_PORT}/dashboard/" 2>/dev/null || true)
+        if [ "$code" = "200" ]; then return 0; fi
+        sleep 0.5
+        i=$((i + 1))
+    done
+    fail "sing-box 在 20 秒内未就绪（API 端口 ${API_PORT}），请查看 ${SB_LOG}"
+}
+
+start_proxy() {
+    if pid_of "$PROXY_PID" >/dev/null; then return 0; fi
+    [ -f "$PROXY" ] || fail "面板代理脚本缺失：$PROXY"
+    local py
+    py=$(find_python) || fail "找不到可用的 python3"
+    : >> "$PROXY_LOG"
+    (
+        export TRIM_APPDEST="$APPDEST" API_PORT GATEWAY_PREFIX GATEWAY_SOCKET_PATH="$SOCKET"
+        export VAR_DIR CONFIG_FILE SB_BIN="$BIN" SB_PID SB_LOG APP_VER="$APP_VER"
+        exec nohup "$py" "$PROXY" >> "$PROXY_LOG" 2>&1
+    ) &
+    echo "$!" > "$PROXY_PID"
+    local i code
+    i=0
+    while [ "$i" -lt 20 ]; do
+        if ! kill -0 "$(cat "$PROXY_PID" 2>/dev/null)" 2>/dev/null; then
+            fail "面板代理启动后立即退出，请查看 ${PROXY_LOG}"
+        fi
+        if [ -S "$SOCKET" ]; then
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 --unix-socket "$SOCKET" "http://localhost${GATEWAY_PREFIX}/dashboard/" 2>/dev/null || true)
+            if [ "$code" = "200" ]; then return 0; fi
+        fi
+        sleep 0.5
+        i=$((i + 1))
+    done
+    fail "面板代理在 10 秒内未就绪：$SOCKET"
+}
+
+stop_pid() {
+    local p
+    p=$(pid_of "$1") || { rm -f "$1"; return 0; }
+    kill "$p" 2>/dev/null || true
+    local i
+    i=0
+    while kill -0 "$p" 2>/dev/null && [ "$i" -lt 20 ]; do
+        sleep 0.25
+        i=$((i + 1))
+    done
+    if kill -0 "$p" 2>/dev/null; then
+        kill -9 "$p" 2>/dev/null || true
+    fi
+    rm -f "$1"
+}
+
+stop_all() {
+    stop_pid "$PROXY_PID"
+    stop_pid "$SB_PID"
+    rm -f "$SOCKET"
+}
+
+mkdir -p "$VAR_DIR" 2>/dev/null || true
+
+case "${1:-}" in
+    start)
+        load_ports
+        if [ "$SOCKS_PORT" = "$MIXED_PORT" ] || [ "$SOCKS_PORT" = "$API_PORT" ] || [ "$MIXED_PORT" = "$API_PORT" ]; then
+            fail "SOCKS 端口、混合代理端口和 API 端口不能相同"
+        fi
+        save_ports
+        # 每次安装给一个唯一 id（APPDEST 随安装重建），用于「本次安装首次打开」的提示弹窗
+        if [ ! -s "${APPDEST}/.install-id" ]; then
+            date +%s%N > "${APPDEST}/.install-id" 2>/dev/null || true
+        fi
+        load_config_dir
+        ensure_dashboard
+        ensure_config
+        sync_ports
+        start_singbox
+        start_proxy
+        exit 0
+        ;;
+    stop)
+        stop_all
+        exit 0
+        ;;
+    status)
+        if pid_of "$SB_PID" >/dev/null && pid_of "$PROXY_PID" >/dev/null && [ -S "$SOCKET" ]; then
+            exit 0
+        fi
+        exit 3
+        ;;
+    *)
+        exit 1
+        ;;
+esac

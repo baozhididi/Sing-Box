@@ -1,0 +1,14 @@
+{
+    ".url": {
+        "com.singbox.server.main": {
+            "title": "Sing-Box",
+            "icon": "images/icon_{0}.png",
+            "type": "iframe",
+            "protocol": "",
+            "gatewayPrefix": "/app/com-singbox-server",
+            "gatewaySocket": "app.sock",
+            "url": "/app/com-singbox-server",
+            "allUsers": true
+        }
+    }
+}

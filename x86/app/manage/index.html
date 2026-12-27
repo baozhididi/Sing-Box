@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Sing-Box · 配置与订阅</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="icon.png" alt="Sing-Box">
+    <div class="brand-text">
+      <div class="brand-name">Sing-Box <span id="dot" class="dot"></span></div>
+      <div class="brand-sub">配置与订阅</div>
+    </div>
+  </div>
+  <span class="spacer"></span>
+  <div class="toolbar">
+    <button class="iconbtn tab act" data-tab="config" title="编辑配置">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="17" r="2"/></svg>
+    </button>
+    <button class="iconbtn tab" data-tab="subs" title="导入订阅">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>
+    </button>
+    <a class="iconbtn" id="btn-open" title="打开面板" href="../dashboard/">
+      <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+    </a>
+    <button class="iconbtn" id="btn-reload" title="重载服务">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 5v6h-6"/></svg>
+    </button>
+    <a class="iconbtn" id="btn-log" title="服务日志" href="logs.html">
+      <svg viewBox="0 0 24 24"><path d="M5 4h11l4 4v12H5z"/><path d="M9 12h7M9 16h7"/></svg>
+    </a>
+    <a class="iconbtn" id="btn-info" title="应用信息" href="settings.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </a>
+  </div>
+</header>
+
+<main id="tab-config" class="act">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">配置文件</div>
+        <div class="muted">保存前自动跑 Sing-Box 校验，通过才写入并重载；每次保存都留备份。</div>
+      </div>
+      <div class="muted" id="cfgpath"></div>
+    </div>
+    <div style="margin-top:10px"><textarea id="cfg" spellcheck="false"></textarea></div>
+    <div class="msg" id="cfg-msg"></div>
+    <div class="actions fixed">
+      <button id="btn-check">仅校验</button>
+      <button id="btn-backups">备份</button>
+      <button class="primary" id="btn-save">保存并重载</button>
+    </div>
+  </div>
+</main>
+
+<main id="tab-subs">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">订阅列表</div>
+        <div class="muted">支持 Sing-Box 配置、Clash/Mihomo、base64 节点列表和 ss/vmess/vless/trojan/hysteria2/tuic 链接。</div>
+      </div>
+    </div>
+    <div id="subs" style="margin-top:8px"></div>
+    <div class="msg" id="sub-msg"></div>
+    <div class="actions fixed">
+      <button id="btn-add">添加订阅</button>
+      <button id="btn-preview">拉取预览</button>
+      <button class="primary" id="btn-apply">保存并导入</button>
+    </div>
+    <div id="nodes-wrap" style="display:none">
+      <label class="f" style="margin-top:12px">解析结果</label>
+      <div class="nodes"><table><thead><tr><th>名称</th><th>类型</th><th>服务器</th><th>端口</th></tr></thead><tbody id="nodes"></tbody></table></div>
+    </div>
+  </div>
+</main>
+
+
+<div class="modal-mask" id="modal-notice">
+  <div class="modal notice">
+    <img class="notice-ico" src="icon.png" alt="">
+    <div class="notice-brand">Sing-Box</div>
+    <div class="notice-ver" id="notice-ver">v1.0.1</div>
+    <div class="notice-body">
+      <p>本应用内置的 Sing-Box 原生 Web 控制面板仅支持通过浏览器（Web 页面）访问。</p>
+      <p>手机 App 的「中继模式」只转发应用入口，不开放面板端口，直接访问会被拒绝连接，属于正常限制。</p>
+      <p><b>当前方案</b>：使用 Cloudflare Tunnel 为面板端口配置一条反向代理地址，在手机 App 入口中填入该地址即可进入面板。详细步骤见「关于 → Cloudflare Tunnel」。</p>
+    </div>
+    <div class="modal-actions">
+      <button class="primary" id="notice-ok">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="modal-sub">
+  <div class="modal" style="width:min(520px,100%);text-align:left">
+    <div class="modal-title" style="text-align:center" id="sub-title">添加订阅</div>
+    <div class="modal-text" style="text-align:center;margin-bottom:12px">填订阅地址，名称和 UA 可以不填。</div>
+    <label class="f">订阅地址</label>
+    <input type="url" id="sub-url" placeholder="https://example.com/sub" spellcheck="false">
+    <label class="f" style="margin-top:10px">名称（可空）</label>
+    <input type="text" id="sub-name" placeholder="例如 机场 A">
+    <label class="f" style="margin-top:10px">自定义 UA（可空）</label>
+    <input type="text" id="sub-ua" placeholder="默认 Sing-Box/1.14.11">
+    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;cursor:pointer">
+      <input type="checkbox" id="sub-enabled" checked> 启用这条订阅
+    </label>
+    <div class="modal-actions">
+      <button id="sub-cancel">取消</button>
+      <button class="primary" id="sub-ok">添加</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="modal-reload">
+  <div class="modal">
+    <div class="modal-ico">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 5v6h-6"/></svg>
+    </div>
+    <div class="modal-title">重载 Sing-Box 服务？</div>
+    <div class="modal-text">正在使用的连接会短暂中断，配置会重新加载。</div>
+    <div class="modal-actions">
+      <button id="modal-cancel">取消</button>
+      <button class="primary" id="modal-ok">确认重载</button>
+    </div>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+(function(){
+  var $ = SB.$, api = SB.api, msg = SB.msg;
+
+  $('btn-open').onclick = function(){ this.href = '../dashboard/?v=' + Date.now(); };
+  var mask = $('modal-reload');
+  $('btn-reload').onclick = function(){ mask.classList.add('act'); };
+  $('modal-cancel').onclick = function(){ mask.classList.remove('act'); };
+  mask.onclick = function(e){ if (e.target === mask) mask.classList.remove('act'); };
+  $('modal-ok').onclick = function(){
+    var b = this; b.disabled = true;
+    api('restart', {method:'POST'}).then(function(j){
+      b.disabled = false; mask.classList.remove('act');
+      msg($('cfg-msg'), j.message || j.error || '已执行', !!j.ok);
+      state();
+    }).catch(function(e){
+      b.disabled = false; mask.classList.remove('act');
+      msg($('cfg-msg'), '请求失败：' + e, false);
+    });
+  };
+
+  function applyStatus(j){
+    SB.setDot($('dot'), j.running);
+    if (j.configFile) $('cfgpath').textContent = j.configFile.replace(/\/config\.json$/, '');
+    if (j.version) $('notice-ver').textContent = 'v' + j.version;
+    noticeFor(j.installId || '');
+  }
+
+  var notice = $('modal-notice');
+  var noticeSeen = null;
+  function noticeKey(){ return 'sb-panel-notice-' + (noticeSeen || ''); }
+  $('notice-ok').onclick = function(){
+    notice.classList.remove('act');
+    try { localStorage.setItem(noticeKey(), '1'); } catch (e) {}
+  };
+  function noticeFor(installId){
+    if (noticeSeen !== null) return;
+    noticeSeen = installId || '';
+    var seen = false;
+    try { seen = localStorage.getItem(noticeKey()) === '1'; } catch (e) {}
+    if (!seen) notice.classList.add('act');
+  }
+
+  function state(){
+    api('status').then(applyStatus).catch(function(){ SB.setDot($('dot'), false); });
+  }
+
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function(b){
+    b.onclick = function(){
+      tabs.forEach(function(x){ x.classList.remove('act'); });
+      b.classList.add('act');
+      $('tab-config').classList.toggle('act', b.dataset.tab === 'config');
+      $('tab-subs').classList.toggle('act', b.dataset.tab === 'subs');
+      if (b.dataset.tab === 'config') { setTimeout(fitEditor, 20); } else { loadSubs(); }
+    };
+  });
+
+  api('config').then(function(j){ $('cfg').value = j.content || ''; });
+  $('btn-check').onclick = function(){
+    msg($('cfg-msg'), '校验中…', true);
+    api('config/check', {method:'POST', body:{content: $('cfg').value}}).then(function(j){
+      msg($('cfg-msg'), j.message || j.error, j.ok);
+    });
+  };
+  $('btn-save').onclick = function(){
+    var b = $('btn-save'); b.disabled = true;
+    msg($('cfg-msg'), '校验并保存中…', true);
+    api('config', {method:'POST', body:{content: $('cfg').value}}).then(function(j){
+      msg($('cfg-msg'), j.message || j.error || ('保存失败（HTTP ' + j.__status + '）'), j.ok);
+      b.disabled = false; state();
+    }).catch(function(e){ msg($('cfg-msg'), '请求失败：' + e, false); b.disabled = false; });
+  };
+  $('btn-backups').onclick = function(){
+    api('config/backups').then(function(j){
+      var items = j.items || [];
+      if (!items.length) return msg($('cfg-msg'), '还没有备份', false);
+      var names = items.map(function(i){ return i.name; });
+      var pick = prompt('输入要恢复的备份名（新→旧）：\n\n' + names.slice().reverse().join('\n'), names[names.length-1]);
+      if (!pick) return;
+      api('config/restore', {method:'POST', body:{name: pick}}).then(function(x){
+        if (x.content) $('cfg').value = x.content;
+        msg($('cfg-msg'), x.message || x.error, x.ok);
+        state();
+      });
+    });
+  };
+
+  var subs = [];
+  function iconBtn(cls, title, svg, handler){
+    var b = document.createElement('button');
+    b.className = 'iconbtn sub-act ' + cls;
+    b.title = title;
+    b.innerHTML = svg;
+    b.onclick = handler;
+    return b;
+  }
+  var ICON_EDIT = '<svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>';
+  var ICON_TRASH = '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>';
+
+  function renderSubs(){
+    var box = $('subs');
+    box.innerHTML = '';
+    if (!subs.length){
+      box.innerHTML = '<div class="muted">还没有订阅，点「添加订阅」填一条。</div>';
+      return;
+    }
+    subs.forEach(function(it, i){
+      var row = document.createElement('div');
+      row.className = 'sub-row';
+      var left = document.createElement('label');
+      left.className = 'sub-left';
+      var chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.className = 'sub-chk';
+      chk.checked = it.enabled !== false;
+      chk.title = chk.checked ? '已启用（取消勾选停用）' : '已停用（勾选启用）';
+      chk.onchange = function(){
+        subs[i].enabled = chk.checked;
+        nm.classList.toggle('off', !chk.checked);
+        chk.title = chk.checked ? '已启用（取消勾选停用）' : '已停用（勾选启用）';
+        saveSubs();
+        updatePullHint();
+      };
+      var nm = document.createElement('div');
+      nm.className = 'sub-name' + (it.enabled === false ? ' off' : '');
+      nm.textContent = it.name || it.url || '（未命名）';
+      nm.title = it.url || '';
+      left.appendChild(chk); left.appendChild(nm);
+      var acts = document.createElement('div');
+      acts.className = 'sub-acts';
+      acts.appendChild(iconBtn('', '编辑', ICON_EDIT, function(){ openSubModal(i); }));
+      acts.appendChild(iconBtn('danger', '删除', ICON_TRASH, function(){
+        if (!confirm('删除订阅「' + (it.name || it.url) + '」？')) return;
+        subs.splice(i,1);
+        renderSubs();
+      }));
+      row.appendChild(left); row.appendChild(acts);
+      box.appendChild(row);
+    });
+    updatePullHint();
+  }
+  function loadSubs(){
+    api('sub/list').then(function(j){
+      subs = (j.items || []).map(function(x){ return {name:x.name||'', url:x.url||'', ua:x.ua||'', enabled:x.enabled !== false}; });
+      renderSubs();
+    });
+  }
+  function saveSubs(){ return api('sub/save', {method:'POST', body:{items: subs}}); }
+  function picked(){
+    return subs.filter(function(x){ return x.enabled !== false && x.url; });
+  }
+  function updatePullHint(){ /* 按钮文案保持固定，不加计数 */ }
+  var subMask = $('modal-sub');
+  var subEditIdx = -1;
+  function openSubModal(idx){
+    subEditIdx = (typeof idx === 'number') ? idx : -1;
+    var it = subEditIdx >= 0 ? subs[subEditIdx] : {name:'', url:'', ua:'', enabled:true};
+    $('sub-title').textContent = subEditIdx >= 0 ? '编辑订阅' : '添加订阅';
+    $('sub-ok').textContent = subEditIdx >= 0 ? '保存' : '添加';
+    $('sub-url').value = it.url || '';
+    $('sub-name').value = it.name || '';
+    $('sub-ua').value = it.ua || '';
+    $('sub-enabled').checked = it.enabled !== false;
+    subMask.classList.add('act');
+    setTimeout(function(){ $('sub-url').focus(); }, 30);
+  }
+  $('btn-add').onclick = function(){ openSubModal(-1); };
+  $('sub-cancel').onclick = function(){ subMask.classList.remove('act'); };
+  subMask.onclick = function(e){ if (e.target === subMask) subMask.classList.remove('act'); };
+  $('sub-ok').onclick = function(){
+    var url = $('sub-url').value.trim();
+    if (!/^https?:\/\//i.test(url)) { alert('订阅地址需要以 http:// 或 https:// 开头'); return; }
+    var item = {
+      name: $('sub-name').value.trim(),
+      url: url,
+      ua: $('sub-ua').value.trim(),
+      enabled: $('sub-enabled').checked
+    };
+    if (subEditIdx >= 0) subs[subEditIdx] = item; else subs.push(item);
+    subMask.classList.remove('act');
+    renderSubs();
+  };
+  $('btn-preview').onclick = function(){
+    if (!picked().length) return msg($('sub-msg'), '先在列表里勾选要拉取的订阅', false);
+    msg($('sub-msg'), '拉取中…', true);
+    saveSubs().then(function(){
+      api('sub/fetch', {method:'POST', body:{items: subs}}).then(function(j){
+        if (!j.ok){ msg($('sub-msg'), (j.error || '失败') + '\n' + (j.notes || []).join('\n'), false); return; }
+        var tb = $('nodes'); tb.innerHTML = '';
+        (j.nodes || []).forEach(function(n){
+          var tr = document.createElement('tr');
+          [n.tag, n.type, n.server, String(n.port)].forEach(function(v){
+            var td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
+          });
+          tb.appendChild(tr);
+        });
+        $('nodes-wrap').style.display = 'block';
+        msg($('sub-msg'), '共 ' + j.count + ' 个节点\n' + (j.notes || []).join('\n'), true);
+      });
+    });
+  };
+  $('btn-apply').onclick = function(){
+    if (!picked().length) return msg($('sub-msg'), '先在列表里勾选要导入的订阅', false);
+    if (!confirm('导入会把当前配置的 outbounds 换成订阅节点（inbounds/experimental 保留），并重载服务。继续？')) return;
+    var b = $('btn-apply'); b.disabled = true;
+    msg($('sub-msg'), '拉取并生成配置中…', true);
+    saveSubs().then(function(){
+      api('sub/apply', {method:'POST', body:{items: subs}}).then(function(j){
+        msg($('sub-msg'), (j.message || j.error || '失败') + (j.notes ? '\n' + j.notes.join('\n') : ''), j.ok);
+        b.disabled = false; state();
+        if (j.ok) api('config').then(function(c){ $('cfg').value = c.content || ''; });
+      }).catch(function(e){ msg($('sub-msg'), '请求失败：' + e, false); b.disabled = false; });
+    });
+  };
+
+  function fitEditor(){
+    var el = $('cfg');
+    if (!el) return;
+    el.style.minHeight = '240px';
+    if (!$('tab-config').classList.contains('act')) return;
+    var top = el.getBoundingClientRect().top + window.scrollY;
+    el.style.minHeight = Math.max(240, window.innerHeight - top - 20) + 'px';
+  }
+  window.addEventListener('resize', fitEditor);
+  state(); loadSubs();
+  setTimeout(fitEditor, 60);
+  setInterval(state, 15000);
+})();
+</script>
+</body>
+</html>

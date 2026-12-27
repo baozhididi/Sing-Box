@@ -1,0 +1,15 @@
+*.fpk
+__pycache__/
+*.pyc
+*.log
+cache.db
+ports.conf
+subscriptions.json
+client.log
+.private-patterns
+
+# 上游二进制不入库（见 README「开发与构建」）
+x86/app/bin/sing-box
+arm/app/bin/sing-box
+x86/app/bin/libcronet.so
+arm/app/bin/libcronet.so
