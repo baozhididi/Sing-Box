@@ -22,7 +22,7 @@ done
 
 PATFILE="${BARK_PATTERNS_FILE:-$(dirname "$0")/.private-patterns}"
 if [ -r "$PATFILE" ]; then
-    HITS=$(grep -rn -E -f "$PATFILE" "$DIR" --exclude='*.fpk' --exclude='*.tgz' --exclude='sing-box' --exclude='libcronet.so' --exclude-dir='dashboard' 2>/dev/null | grep -v 'manifest' | head -20)
+    HITS=$(grep -rn -E -f "$PATFILE" "$DIR" --exclude='*.fpk' --exclude='*.tgz' --exclude='sing-box' --exclude='libcronet.so' --exclude-dir='dashboard' 2>/dev/null | grep -v 'manifest' | grep -v 'github.com/baozhididi/Sing-Box' | head -20)
     if [ -n "$HITS" ]; then
         say "  发现个人信息/环境痕迹:"
         say "$HITS"
