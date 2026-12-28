@@ -175,7 +175,7 @@ main{padding:16px;display:block}
     <div class="notice-brand">Sing-Box</div>
     <div class="notice-ver" id="help-ver">v1.0.1</div>
     <div class="notice-body">
-      <p>Sing-Box 原生 Web 控制面板是本应用的内置面板，<b>无法通过手机 App 的中继通道访问</b>：中继模式只转发应用入口，不转发面板端口及其长连接请求，因此直接访问会被拒绝连接。这属于通道能力限制，并非故障。</p>
+      <p>Sing-Box 原生 Web 控制面板是本应用的内置面板。fnOS 手机 App 的「中继模式」只转发应用入口，不转发面板端口及其长连接请求，因此在手机 App 中直接访问会被拒绝。</p>
       <div class="notice-sec">推荐方案：Cloudflare Tunnel 反向代理</div>
       <ol class="notice-list">
         <li>在 Cloudflare Zero Trust → Networks → Tunnels 中，为面板端口添加一条 Public Hostname，指向本机面板端口（默认 <b>52778</b>）。</li>

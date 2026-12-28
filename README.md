@@ -21,39 +21,39 @@
 
 [sing-box](https://github.com/SagerNet/sing-box) 是一个通用的代理平台。本项目把它做成了 fnOS 的原生应用：
 
-- **原生进程**：sing-box 直接跑在 NAS 上，没有 Docker 层，随应用启动/停止
-- **管理页**：在网页中编辑配置、校验、备份/恢复、重载服务，导入订阅，无需 SSH
-- **官方面板**：内置 sing-box 官方 Web 控制面板（针对 fnOS 网关适配），桌面与手机浏览器均可访问
+- **原生进程**：sing-box 直接运行在 NAS 上，无需 Docker，随应用启动/停止
+- **管理页**：在浏览器中编辑配置、校验、备份/恢复、重载服务、导入订阅，无需 SSH
+- **官方面板**：内置 sing-box 官方 Web 控制面板，已适配 fnOS 应用网关
 - **向导安装**：安装时可自定义端口，装完即用
 
 ## 功能特性
 
 **配置与订阅管理页**（应用入口）
 
-- 配置文件在线编辑，保存前自动跑 `sing-box check`，不通过不落盘
-- 每次保存自动备份（保留最近 20 份），可一键恢复
-- 重载服务：居中确认弹窗，重载失败自动回滚
-- 订阅列表：勾选框 = 启用，拉取只拉勾选的；每条可编辑 / 删除
-- 订阅解析支持：sing-box 原生 `outbounds`、Clash / Mihomo `proxies`、base64 节点列表、ss / vmess / vless / trojan / hysteria2 / tuic / socks / http 链接（含 reality、ws、grpc、httpupgrade、obfs）
-- 导入生成：节点 + `auto`（urltest）+ `proxy`（selector）+ `direct`，`route.final = proxy`
+- 在线编辑配置文件；保存前自动执行 `sing-box check`，校验不通过不会写入
+- 每次保存自动备份（保留最近 20 份），支持一键恢复
+- 重载服务前确认；校验或重载失败自动回滚
+- 订阅列表：勾选即启用，仅拉取已勾选的订阅；支持编辑和删除
+- 订阅解析支持 sing-box 原生 `outbounds`、Clash / Mihomo `proxies`、base64 节点列表，以及 ss / vmess / vless / trojan / hysteria2 / tuic / socks / http 链接（含 reality、ws、grpc、httpupgrade、obfs）
+- 导入生成：节点 + 按地区 `urltest` 分组 + `自动测速` 选择器，包含国内直连、AI 域名分流与广告拦截规则
 
 **官方 Web 控制面板**
 
-- 内置 sing-box 官方 dashboard（针对 fnOS 网关适配），右下角悬浮「配置」按钮可返回管理页（仅在 fnOS 应用网关路径下显示）
-- 访问说明：手机 App 的「中继模式」只转发应用入口，不转发面板端口；如需在手机 App 中使用面板，可通过 Cloudflare Tunnel 为面板端口（默认 `52778`）配置反向代理，并在 App 入口填入该地址。详细步骤见设置页「关于 → Cloudflare Tunnel」
-- 首次打开管理页时会提示面板访问方式（每次安装提示一次）
+- 内置 sing-box 官方 Web 控制面板，已适配 fnOS 应用网关路径
+- 右下角悬浮「配置」按钮可返回管理页（仅在通过 fnOS 应用网关访问时显示）
+- 可通过浏览器访问；手机 App 中的使用方式见「面板访问」
 
 **关于页**
 
-- Sing-Box 内核版本、更新说明、GitHub 仓库链接
+- Sing-Box 内核版本、更新说明、GitHub 链接
 - 运行状态、端口、配置/数据路径、面板目录
 - `Cloudflare Tunnel` 访问说明按钮
 
 **其它**
 
-- 日间 / 夜间自动跟随系统
+- 日间 / 夜间外观跟随系统
 - 移动端自适应
-- 安装向导三个端口（SOCKS / 混合代理 / 面板）都可改，默认 `52333` / `52334` / `52778`
+- 安装向导可设置 SOCKS / 混合代理 / 面板三个端口，默认 `52333` / `52334` / `52778`
 
 ## 架构
 
@@ -64,44 +64,48 @@
 fnOS 网关 (trim_http_cgi)
       │  unix socket
       ▼
-app/proxy.py  ── 剥前缀，本地 /manage* 交给 manage.py，其余转发给 sing-box
-      │  127.0.0.1:52333 socks / 52334 mixed / 52778 api+dashboard
+app/proxy.py ── 剥离网关前缀；/manage* 交给 manage.py，其余转发到 sing-box API
+      │  127.0.0.1:52778 (API + dashboard)
       ▼
-app/bin/sing-box ── experimental.cache_file（cache.db）
+app/bin/sing-box ── 默认监听 SOCKS 52333 / 混合 52334
 ```
 
-- `/manage/*`：管理页（配置编辑、订阅导入、日志、关于），本地 Python 标准库实现
-- `/dashboard/*`、`/daemon.StartedService/*`：sing-box 内置 `services/api`（gRPC-web + 官方面板静态页）
+- `/manage/*`：配置与订阅管理页，由 `manage.py` 提供（仅使用 Python 标准库）
+- `/dashboard/*`、`/daemon.StartedService/*`：sing-box 内置 `services/api`（gRPC-web 与官方 dashboard 静态文件）
 
 ## 目录结构
 
 ```
 .
-├── x86/                    # x86_64 源码（manifest + cmd + wizard + app + 图标）
-├── arm/                    # ARM64 源码（与 x86 同步，仅 platform 与二进制不同）
+├── x86/                    # x86_64 源码
+├── arm/                    # ARM64 源码
 ├── preflight.sh            # 构建前自检脚本
-├── assets/                 # README 用图
-├── CHANGELOG.md
-└── README.md
+├── assets/                 # README 图片
+├── README.md               # 简体中文
+├── README.en.md            # English
+├── README.zh-TW.md         # 繁體中文
+├── README.ja.md            # 日本語
+└── CHANGELOG.md
 ```
 
 单个架构目录（`x86/` 或 `arm/`）：
 
 ```
 x86/
-├── manifest                # fnOS 应用清单（版本、端口、维护者）
-├── ICON.PNG / ICON_256.PNG # 桌面图标
-├── cmd/                    # 生命周期脚本：start/stop/status
-├── wizard/                 # 安装向导（端口）
+├── manifest                # fnOS 应用清单
+├── ICON.PNG / ICON_256.PNG # 图标
+├── cmd/                    # 生命周期脚本与安装/配置/升级回调
+├── wizard/                 # 安装、升级与配置向导（端口）
 ├── config/                 # 权限与资源配置
 └── app/
-    ├── bin/                # 上游 sing-box 二进制（需自行准备，见下）
-    ├── dashboard/          # 官方 sing-box-dashboard 构建产物
-    ├── manage/             # 管理页（index / logs / settings + common.js + styles.css）
+    ├── bin/                # sing-box 二进制（不随仓库提供，见「开发与构建」）
+    ├── dashboard/          # 官方 sing-box-dashboard 静态文件
+    ├── manage/             # 管理页（配置、日志、关于）
     ├── manage.py           # 管理接口（配置、订阅、日志、状态）
-    ├── proxy.py            # 网关前缀反代 + 本地路由
+    ├── proxy.py            # fnOS 网关反向代理与本地路由
+    ├── ruleset/            # 路由规则集
     ├── config.default.json # 默认配置模板
-    └── ui/                 # 桌面 UI 资源
+    └── ui/                 # 桌面入口资源
 ```
 
 ## 安装
@@ -109,8 +113,8 @@ x86/
 **手动安装**：从 [Releases](https://github.com/baozhididi/Sing-Box/releases) 下载对应架构（`x86` / `arm`）的 `.fpk`。
 
 1. fnOS 应用中心 → 手动安装，选择 `.fpk`
-2. 向导填三个端口（默认 `52333` / `52334` / `52778`）
-3. 装完打开应用，进入「配置与订阅」页
+2. 在向导中设置三个端口（默认 `52333` / `52334` / `52778`）
+3. 安装完成后打开应用，进入「配置与订阅」页
 
 ## 配置
 
@@ -121,20 +125,20 @@ x86/
 | 面板 / API 端口 | 52778 | 仅 `127.0.0.1`，sing-box `services/api` + 官方面板 |
 | 配置文件 | `/vol1/@appshare/sing-box/config.json` | 共享目录 `sing-box` |
 
-修改端口：通过安装/配置向导重新设置；应用启动时会自动同步 `config.json` 中的入站与 `services/api` 端口（修改前自动备份）。
+修改端口：可通过应用设置「配置」或安装向导重新设置；应用启动时会自动同步 `config.json` 中的入站与 `services/api` 端口（修改前自动备份）。
 
-## 面板访问说明（重要）
+## 面板访问
 
-- 原生面板（官方 dashboard）通过 fnOS 应用入口在**浏览器 Web 页面**里打开是正常的
-- 手机 App 的**中继模式**不转发面板端口，直接访问会被拒绝连接 —— 这是通道限制，不是故障
-- 如需在手机 App 中使用面板，可通过 **Cloudflare Tunnel** 为面板端口（默认 `52778`）配置反向代理，并在 App 入口填入该地址；建议为该地址启用 Cloudflare Access 校验
+- 官方面板可通过 fnOS 应用网关在浏览器中打开
+- fnOS 手机 App 的「中继模式」只转发应用入口，不转发面板端口及长连接请求，因此在手机 App 中直接访问会被拒绝
+- 如需在手机 App 中使用面板，可通过 **Cloudflare Tunnel** 为面板端口（默认 `52778`）配置反向代理，并在手机 App 的面板入口填入该地址；建议启用 Cloudflare Access。完整步骤见设置页「关于 → Cloudflare Tunnel」
 
 ## 开发与构建
 
 仓库不包含上游二进制，构建前需准备：
 
 - `app/bin/sing-box`：sing-box 官方 release（`linux-amd64` / `linux-arm64`，本版本使用 **1.14.11**），来自 [SagerNet/sing-box releases](https://github.com/SagerNet/sing-box/releases)
-- `app/bin/libcronet.so`：同 release 里的 cronet 库（如需）
+- `app/bin/libcronet.so`：同 release 中的 cronet 库（如需）
 
 ```bash
 # 1. 复制一个架构目录到临时工作目录
@@ -143,27 +147,20 @@ cp -a x86 /tmp/singbox-build
 # 2. 运行构建前检查
 ./preflight.sh /tmp/singbox-build
 
-# 3. 使用 fnpack 1.3.x 签名打包
+# 3. 使用 fnpack 1.3.4 构建（签名证书按 fnpack 配置）
 cd /tmp/singbox-build && fnpack build
 
-# 4. 在测试环境安装新包并打开面板验证
+# 4. 在测试环境安装新包并验证页面
 ```
 
-## 运行时数据
+## 数据位置
 
-都在 `TRIM_PKGVAR`（`/vol1/@appdata/singbox/`）：
-
-| 文件 | 用途 |
+| 内容 | 路径 |
 | --- | --- |
-| `cache.db` | sing-box 缓存 |
-| `sing-box.log` | sing-box 日志 |
-| `proxy.log` | 代理/网关日志 |
-| `info.log` | 启动信息 |
-| `ports.conf` | 保存的端口 |
-| `subscriptions.json` | 订阅列表 |
-| `backup/` | 配置备份（最近 20 份） |
-| `dashboard/` | 面板静态文件副本（启动时从应用目录同步） |
-| `.install-id` | 本次安装的唯一 id（用于首次提示弹窗只弹一次） |
+| 配置文件 | `/vol1/@appshare/sing-box/config.json` |
+| 应用数据（日志、订阅列表、配置备份等） | `/vol1/@appdata/singbox/` |
+
+路径也可在应用「关于」页查看。
 
 ## 更新日志
 

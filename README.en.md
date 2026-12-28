@@ -21,37 +21,37 @@
 
 [sing-box](https://github.com/SagerNet/sing-box) is a universal proxy platform. This project packages it as a native fnOS app:
 
-- **Native process**: sing-box runs directly on the NAS, no Docker layer, starts/stops with the app
-- **Manager page**: edit config, validate, backup/restore, reload, import subscriptions from the browser — no SSH
-- **Official dashboard**: the official sing-box Web dashboard (adapted for the fnOS gateway), accessible in desktop and mobile browsers
-- **Wizard install**: choose your ports during install, ready to use after
+- **Native process**: sing-box runs directly on the NAS, no Docker required, starts and stops with the app
+- **Manager page**: edit the config, validate, back up/restore, reload the service and import subscriptions from the browser — no SSH
+- **Official dashboard**: the official sing-box Web dashboard, adapted for the fnOS app gateway
+- **Wizard install**: set ports during installation, ready to use afterwards
 
 ## Features
 
 **Config & subscription manager** (app entry)
 
-- Edit the config file online; `sing-box check` runs before saving, invalid config is never written
-- Automatic backups on every save (last 20 kept), one-click restore
-- Reload service: centered confirm dialog, auto rollback if reload fails
-- Subscription list: checkbox = enabled, only enabled ones are pulled; edit/delete per entry
-- Supported formats: sing-box `outbounds`, Clash / Mihomo `proxies`, base64 node lists, ss / vmess / vless / trojan / hysteria2 / tuic / socks / http links (with reality, ws, grpc, httpupgrade, obfs)
-- Import generates: nodes + `auto` (urltest) + `proxy` (selector) + `direct`, `route.final = proxy`
+- Edit the config in the browser; `sing-box check` runs before saving, invalid config is not written
+- Automatic backup on every save (last 20 kept), with one-click restore
+- Confirmation before reloading; automatic rollback if validation or reload fails
+- Subscription list: tick to enable, only enabled entries are fetched; edit or delete each entry
+- Supported formats: sing-box `outbounds`, Clash / Mihomo `proxies`, base64 node lists, and ss / vmess / vless / trojan / hysteria2 / tuic / socks / http links (with reality, ws, grpc, httpupgrade, obfs)
+- Import builds: nodes + per-region `urltest` groups + an auto-select selector (`自动测速`), with direct routing for China, AI domain routing and ad blocking
 
 **Official Web dashboard**
 
-- Official dashboard included with fnOS gateway adaptation; a floating **配置 (Config)** button at the bottom-right returns to the manager page (only shown on the fnOS app gateway path)
-- Access note: the mobile app's relay mode forwards only the app entry and not the panel port. To use the panel in the mobile app, expose the panel port (default `52778`) via a **Cloudflare Tunnel** reverse proxy and enter that address in the app entry. See Settings → About → Cloudflare Tunnel for details
-- The access note is shown once per installation
+- Includes the official sing-box Web dashboard, adapted for the fnOS app gateway path
+- Floating **配置 (Config)** button at bottom-right returns to the manager page (shown only when accessed through the fnOS app gateway)
+- Opens in a browser; see [Panel access](#panel-access) for mobile app usage
 
 **About page**
 
 - Sing-Box core version, release notes, GitHub link
-- Running status, ports, config/data paths, dashboard dir
-- `Cloudflare Tunnel` help button with the full guide
+- Running status, ports, config/data paths, dashboard directory
+- `Cloudflare Tunnel` help button
 
 **Misc**
 
-- Light/dark follows the system
+- Light/dark appearance follows the system
 - Mobile responsive
 - Wizard ports: SOCKS / mixed / panel, defaults `52333` / `52334` / `52778`
 
@@ -64,25 +64,28 @@ Browser / fnOS App
 fnOS gateway (trim_http_cgi)
       │  unix socket
       ▼
-app/proxy.py  ── strips prefix, /manage* served locally, rest forwarded to sing-box
-      │  127.0.0.1:52333 socks / 52334 mixed / 52778 api+dashboard
+app/proxy.py  ── strips gateway prefix; /manage* is handled by manage.py, the rest is forwarded to sing-box API
+      │  127.0.0.1:52778 (API + dashboard)
       ▼
-app/bin/sing-box ── experimental.cache_file (cache.db)
+app/bin/sing-box ── SOCKS 52333 / mixed 52334 (defaults)
 ```
 
-- `/manage/*`: manager pages (config, subscriptions, logs, about), Python standard library only
-- `/dashboard/*`, `/daemon.StartedService/*`: sing-box `services/api` (gRPC-web + official dashboard static files)
+- `/manage/*`: config & subscription manager, served by `manage.py` (Python standard library only)
+- `/dashboard/*`, `/daemon.StartedService/*`: sing-box built-in `services/api` (gRPC-web and official dashboard static files)
 
 ## Repository layout
 
 ```
 .
-├── x86/                    # x86_64 sources (manifest + cmd + wizard + app + icons)
-├── arm/                    # ARM64 sources (mirrors x86, differs in platform and binary)
+├── x86/                    # x86_64 sources
+├── arm/                    # ARM64 sources
 ├── preflight.sh            # pre-build check script
 ├── assets/                 # README images
-├── CHANGELOG.md
-└── README.md
+├── README.md               # 简体中文
+├── README.en.md            # English
+├── README.zh-TW.md         # 繁體中文
+├── README.ja.md            # 日本語
+└── CHANGELOG.md
 ```
 
 Per-architecture directory:
@@ -90,18 +93,19 @@ Per-architecture directory:
 ```
 x86/
 ├── manifest                # fnOS app manifest
-├── ICON.PNG / ICON_256.PNG # desktop icons
-├── cmd/                    # lifecycle scripts: start/stop/status
-├── wizard/                 # install wizard (ports)
+├── ICON.PNG / ICON_256.PNG # icons
+├── cmd/                    # lifecycle and install/config/upgrade callback scripts
+├── wizard/                 # install, upgrade and config wizard (ports)
 ├── config/                 # permissions and resources
 └── app/
-    ├── bin/                # upstream sing-box binaries (prepare separately, see below)
-    ├── dashboard/          # official sing-box-dashboard build
-    ├── manage/             # manager pages (index / logs / settings + common.js + styles.css)
-    ├── manage.py           # manager API (config, subs, logs, status)
-    ├── proxy.py            # gateway prefix proxy + local routes
+    ├── bin/                # sing-box binaries (not included; see Development & build)
+    ├── dashboard/          # official sing-box-dashboard static files
+    ├── manage/             # manager pages (config, logs, about)
+    ├── manage.py           # manager API (config, subscriptions, logs, status)
+    ├── proxy.py            # fnOS gateway reverse proxy and local routes
+    ├── ruleset/            # routing rule sets
     ├── config.default.json # default config template
-    └── ui/                 # desktop UI resources
+    └── ui/                 # desktop entry resources
 ```
 
 ## Install
@@ -109,8 +113,8 @@ x86/
 **Manual**: download the `.fpk` for your architecture from [Releases](https://github.com/baozhididi/Sing-Box/releases).
 
 1. fnOS App Center → manual install → select the `.fpk`
-2. Wizard ports (defaults `52333` / `52334` / `52778`)
-3. Open the app → "Config & Subscriptions" page
+2. Set the three ports in the wizard (defaults `52333` / `52334` / `52778`)
+3. Open the app and go to the "Config & Subscriptions" page
 
 ## Configuration
 
@@ -121,13 +125,13 @@ x86/
 | Panel / API port | 52778 | loopback only, sing-box `services/api` + dashboard |
 | Config file | `/vol1/@appshare/sing-box/config.json` | shared dir `sing-box` |
 
-To change ports, use the install/config wizard. On start, the app automatically aligns the inbound and `services/api` ports in `config.json` (backed up first).
+To change ports, use the app's "Config" settings or rerun the install wizard. On start, the app automatically aligns the inbound and `services/api` ports in `config.json` (backed up first).
 
-## Panel access notes (important)
+## Panel access
 
-- The native dashboard works in **desktop and mobile browsers** through the fnOS app entry
-- The mobile app's **relay mode** forwards only the app entry and not the panel port; direct access is refused by design
-- To use the panel in the mobile app, configure a **Cloudflare Tunnel** reverse proxy for the panel port (default `52778`) and enter that address in the app entry; enabling Cloudflare Access is recommended
+- The official dashboard opens in a browser through the fnOS app gateway.
+- The fnOS mobile app's **Relay mode** forwards only the app entry, not the panel port or long-lived connections, so direct access from the mobile app is refused.
+- To use the panel in the fnOS mobile app, expose the panel port (default `52778`) through a **Cloudflare Tunnel** reverse proxy and enter that address in the app's panel entry. Enable Cloudflare Access for that address. Full steps are in Settings → About → Cloudflare Tunnel.
 
 ## Development & build
 
@@ -143,27 +147,20 @@ cp -a x86 /tmp/singbox-build
 # 2. run pre-build check
 ./preflight.sh /tmp/singbox-build
 
-# 3. signed build with fnpack 1.3.x
+# 3. build with fnpack 1.3.4 (configure the signing certificate in fnpack)
 cd /tmp/singbox-build && fnpack build
 
-# 4. install in a test environment and verify the dashboard
+# 4. install in a test environment and verify the pages
 ```
 
-## Runtime data
+## Data locations
 
-All under `TRIM_PKGVAR` (`/vol1/@appdata/singbox/`):
-
-| File | Purpose |
+| Item | Path |
 | --- | --- |
-| `cache.db` | sing-box cache |
-| `sing-box.log` | sing-box log |
-| `proxy.log` | proxy log |
-| `info.log` | startup info |
-| `ports.conf` | saved ports |
-| `subscriptions.json` | subscription list |
-| `backup/` | config backups (last 20) |
-| `dashboard/` | dashboard copy (synced from app dir on start) |
-| `.install-id` | per-install id (first-run notice) |
+| Config file | `/vol1/@appshare/sing-box/config.json` |
+| App data (logs, subscription list, config backups, etc.) | `/vol1/@appdata/singbox/` |
+
+Paths are also shown on the app's About page.
 
 ## Changelog
 
