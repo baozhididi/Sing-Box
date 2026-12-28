@@ -110,5 +110,37 @@
       if (location.pathname.indexOf("/app/") !== 0) { a.style.display = "none"; }
     })();
   </script>
+  <script>
+    (function () {
+      try {
+        var cur = location.pathname.replace(/\/dashboard\/?.*$/, "");
+        if (!cur || cur.indexOf("/app/") !== 0) return;
+        var pre = "sing-box-dashboard.";
+        var fixUrl = function (u) {
+          return typeof u === "string" && u.indexOf("/app/com-singbox-server") >= 0
+            ? u.split("/app/com-singbox-server").join(cur) : u;
+        };
+        var raw = localStorage.getItem(pre + "servers");
+        if (raw) {
+          var data = JSON.parse(raw);
+          if (data && Array.isArray(data.servers)) {
+            var changed = false;
+            data.servers.forEach(function (s) {
+              if (s && fixUrl(s.url) !== s.url) { s.url = fixUrl(s.url); changed = true; }
+            });
+            if (changed) localStorage.setItem(pre + "servers", JSON.stringify(data));
+          }
+        }
+        var one = localStorage.getItem(pre + "server");
+        if (one) {
+          var obj = JSON.parse(one);
+          if (obj && fixUrl(obj.url) !== obj.url) {
+            obj.url = fixUrl(obj.url);
+            localStorage.setItem(pre + "server", JSON.stringify(obj));
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>
