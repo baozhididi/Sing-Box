@@ -149,10 +149,6 @@ cd /tmp/singbox-build && fnpack build
 # 4. uninstall old → install new → verify
 ```
 
-`preflight.sh` checks `__pycache__` / `.pyc`, runtime data, leftover comments, and IP/email/token leaks. The private word list lives outside the repo as `.private-patterns`, passed via `BARK_PATTERNS_FILE`.
-
-> Version is fixed at `1.0.1`; no in-place upgrades — uninstall and reinstall instead.
-
 ## Runtime data
 
 All under `TRIM_PKGVAR` (`/vol1/@appdata/singbox/`):

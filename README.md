@@ -149,10 +149,6 @@ cd /tmp/singbox-build && fnpack build
 # 4. 卸载旧版 → 安装新版 → 打开面板验证
 ```
 
-`preflight.sh` 检查：`__pycache__` / `.pyc`、运行数据（`cache.db`、`ports.conf`、各种日志、pid、socket 等）、残留注释，以及 IP / 邮箱 / token 类敏感串；个人信息词表放在仓库外的 `.private-patterns`，用 `BARK_PATTERNS_FILE` 指定，不进仓库。
-
-> 版本号固定 `1.0.1`，不走升级，改代码就卸载重装（个人用法）。
-
 ## 运行时数据
 
 都在 `TRIM_PKGVAR`（`/vol1/@appdata/singbox/`）：
