@@ -175,4 +175,3 @@ cd /tmp/singbox-build && fnpack build
 
 - [SagerNet/sing-box](https://github.com/SagerNet/sing-box)：代理内核
 - [SagerNet/sing-box-dashboard](https://github.com/SagerNet/sing-box-dashboard)：官方 Web 控制面板
-- fnOS 应用中心提供的 FPK 规范与打包工具

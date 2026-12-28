@@ -175,4 +175,3 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 - [SagerNet/sing-box](https://github.com/SagerNet/sing-box): core
 - [SagerNet/sing-box-dashboard](https://github.com/SagerNet/sing-box-dashboard): official Web dashboard
-- fnOS App Center for FPK spec and tools
