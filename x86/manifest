@@ -15,4 +15,4 @@ service_port          = ${wizard_socks_port},${wizard_mixed_port},${wizard_api_p
 checkport             = true
 ctl_stop              = true
 disable_authorization_path = true
-changelog             = 内置 sing-box 服务端与官方 Dashboard；应用入口为配置与订阅管理页，支持配置校验/编辑/备份恢复与订阅导入。
+changelog             = 内置 sing-box 服务端与官方 Web 控制面板；应用入口为配置与订阅管理页，支持配置校验/编辑/备份恢复与订阅导入。

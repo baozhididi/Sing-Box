@@ -29,7 +29,7 @@ if [ -r "$PATFILE" ]; then
         bad "源码里带个人信息或本机环境痕迹"
     fi
 else
-    say "  提示: 找不到私有词表 $PATFILE，已跳过个人信息检查"
+    say "  提示: 未找到可选检查词表，已跳过个人信息检查"
 fi
 
 LEAK=$(grep -rn -E '([0-9]{1,3}\.){3}[0-9]{1,3}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}' "$DIR" --exclude='*.fpk' --exclude='*.tgz' --exclude='sing-box' --exclude='libcronet.so' --exclude='LICENSE' --exclude-dir='dashboard' 2>/dev/null | grep -v -E '127\.0\.0\.1|0\.0\.0\.0|8\.8\.8\.8|1\.1\.1\.1|223\.5\.5\.5' | head -10)
