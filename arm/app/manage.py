@@ -39,7 +39,20 @@ GROUP_AUTO = "自动测速"
 PROBE_URL = "https://www.gstatic.com/generate_204"
 MAX_RATE = 2.0
 RATE_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*倍率")
-CC_RE = re.compile(r"^([A-Z]{2})[-_]")
+CC_RE = re.compile(r"^([A-Za-z]{2})[-_]")
+FLAG_CC = {
+    "\U0001F1ED\U0001F1F0": "HK", "\U0001F1F8\U0001F1EC": "SG", "\U0001F1EF\U0001F1F5": "JP",
+    "\U0001F1FA\U0001F1F8": "US", "\U0001F1F9\U0001F1FC": "TW", "\U0001F1E9\U0001F1EA": "DE",
+    "\U0001F1EC\U0001F1E7": "UK", "\U0001F1F0\U0001F1F7": "KR", "\U0001F1E8\U0001F1E6": "CA",
+    "\U0001F1E6\U0001F1FA": "AU", "\U0001F1EB\U0001F1F7": "FR", "\U0001F1F3\U0001F1F1": "NL",
+    "\U0001F1F2\U0001F1FE": "MY", "\U0001F1F9\U0001F1F7": "TR", "\U0001F1F7\U0001F1FA": "RU",
+}
+ISO_CC = {
+    "HKG": "HK", "SGP": "SG", "JPN": "JP", "USA": "US", "TWN": "TW", "DEU": "DE",
+    "GBR": "UK", "KOR": "KR", "CAN": "CA", "AUS": "AU", "FRA": "FR", "NLD": "NL",
+    "MYS": "MY", "TUR": "TR", "RUS": "RU", "IND": "IN", "ARE": "AE", "SWE": "SE",
+    "CHE": "CH", "ITA": "IT", "ESP": "ES", "BRA": "BR", "POL": "PL",
+}
 
 AI_DOMAINS = [
     "openai.com", "chatgpt.com", "chat.com", "oaistatic.com", "oaiusercontent.com",
@@ -92,8 +105,17 @@ def _rate_key(tag):
 
 
 def _node_cc(tag):
-    m = CC_RE.match(tag or "")
-    return m.group(1) if m else None
+    t = (tag or "").strip()
+    for flag in FLAG_CC:
+        if t.startswith(flag):
+            return FLAG_CC[flag]
+    m = CC_RE.match(t)
+    if m:
+        return m.group(1).upper()
+    m = re.match(r"^([A-Za-z]{3})(?=[\s-]|$)", t)
+    if m:
+        return ISO_CC.get(m.group(1).upper())
+    return None
 
 
 def _ruleset(tag):
@@ -841,7 +863,7 @@ def build_config(current_text, nodes, selector=True):
     }
     cfg["dns"] = {
         "servers": [
-            {"type": "udp", "tag": "remote", "server": "1.1.1.1", "server_port": 53, "detour": final},
+            {"type": "udp", "tag": "remote", "server": "1.1.1.1", "server_port": 53, "detour": final if auto_members else None},
             {"type": "https", "tag": "local", "server": "223.5.5.5"},
         ],
         "rules": [
