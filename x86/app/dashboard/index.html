@@ -113,9 +113,8 @@
   <script>
     (function () {
       try {
-        if (location.pathname.indexOf("/app/") !== 0) return;
         var cur = location.pathname.replace(/\/dashboard\/?.*$/, "");
-        if (!cur) return;
+        if (cur === "/") cur = "";
         var pre = "sing-box-dashboard.";
         var base = (location.origin + cur).replace(/\/+$/, "");
         var fixUrl = function (u) {
