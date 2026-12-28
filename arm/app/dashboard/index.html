@@ -113,24 +113,39 @@
   <script>
     (function () {
       try {
+        if (location.pathname.indexOf("/app/") !== 0) return;
         var cur = location.pathname.replace(/\/dashboard\/?.*$/, "");
-        if (!cur || cur.indexOf("/app/") !== 0) return;
+        if (!cur) return;
         var pre = "sing-box-dashboard.";
+        var base = (location.origin + cur).replace(/\/+$/, "");
         var fixUrl = function (u) {
           return typeof u === "string" && u.indexOf("/app/com-singbox-server") >= 0
-            ? u.split("/app/com-singbox-server").join(cur) : u;
+            ? u.split("/app/com-singbox-server").join(cur).replace(/\/+$/, "") : u;
         };
+        var data = null;
         var raw = localStorage.getItem(pre + "servers");
-        if (raw) {
-          var data = JSON.parse(raw);
-          if (data && Array.isArray(data.servers)) {
-            var changed = false;
-            data.servers.forEach(function (s) {
-              if (s && fixUrl(s.url) !== s.url) { s.url = fixUrl(s.url); changed = true; }
-            });
-            if (changed) localStorage.setItem(pre + "servers", JSON.stringify(data));
-          }
+        if (raw) data = JSON.parse(raw);
+        var servers = data && Array.isArray(data.servers) ? data.servers : [];
+        var changed = false;
+        servers.forEach(function (s) {
+          if (s && fixUrl(s.url) !== s.url) { s.url = fixUrl(s.url); changed = true; }
+        });
+        var current = null;
+        for (var i = 0; i < servers.length; i++) {
+          if (servers[i] && typeof servers[i].url === "string" && servers[i].url.replace(/\/+$/, "") === base) { current = servers[i]; break; }
         }
+        if (!current) {
+          current = { id: "sing-box-" + Date.now().toString(36), name: "sing-box", url: base, secret: "" };
+          servers.push(current);
+          changed = true;
+        }
+        if (!data) data = {};
+        data.servers = servers;
+        if (!data.activeId || !servers.some(function (s) { return s && s.id === data.activeId; })) {
+          data.activeId = current.id;
+          changed = true;
+        }
+        if (changed) localStorage.setItem(pre + "servers", JSON.stringify(data));
         var one = localStorage.getItem(pre + "server");
         if (one) {
           var obj = JSON.parse(one);
