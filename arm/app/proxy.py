@@ -7,7 +7,7 @@ import threading
 
 UPSTREAM_HOST = "127.0.0.1"
 UPSTREAM_PORT = int(os.environ.get("API_PORT", "9091"))
-PREFIX = os.environ.get("GATEWAY_PREFIX", "/app/com-singbox-server").rstrip("/")
+PREFIX = os.environ.get("GATEWAY_PREFIX", "/app/singbox").rstrip("/")
 SOCKET_PATH = os.environ.get("GATEWAY_SOCKET_PATH") or os.path.join(os.environ.get("TRIM_APPDEST", "."), "app.sock")
 TCP_LISTEN = os.environ.get("PROXY_LISTEN", "")
 LOCAL_PREFIX = "/manage"

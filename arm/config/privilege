@@ -2,6 +2,6 @@
     "defaults": {
         "run-as": "package"
     },
-    "username": "com.singbox.server",
-    "groupname": "com.singbox.server"
+    "username": "singbox",
+    "groupname": "singbox"
 }

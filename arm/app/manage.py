@@ -1153,6 +1153,23 @@ def sync_ports_cli():
         api_sv["access_control_allow_private_network"] = True
         changed.append("api: 允许私有网络")
     cfg["services"] = services
+    exp = cfg.get("experimental") if isinstance(cfg.get("experimental"), dict) else {}
+    cache_cfg = exp.get("cache_file") if isinstance(exp.get("cache_file"), dict) else {}
+    want_cache = os.path.join(VAR_DIR, "cache.db")
+    if cache_cfg and str(cache_cfg.get("path") or "") != want_cache:
+        changed.append("cache -> %s" % want_cache)
+        cache_cfg["path"] = want_cache
+    backend = cfg.get("route") if isinstance(cfg.get("route"), dict) else {}
+    for rs in backend.get("rule_set", []) if isinstance(backend.get("rule_set"), list) else []:
+        if not isinstance(rs, dict) or rs.get("type") != "local":
+            continue
+        base = os.path.basename(str(rs.get("path") or ""))
+        if not base:
+            continue
+        target = os.path.join(APPDEST, "ruleset", base)
+        if os.path.isfile(target) and str(rs.get("path") or "") != target:
+            changed.append("ruleset %s -> %s" % (base, target))
+            rs["path"] = target
     if not changed:
         return 0
     try:

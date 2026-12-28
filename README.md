@@ -59,7 +59,7 @@
 
 ```
 浏览器 / fnOS App
-      │  /app/com-singbox-server/*
+      │  /app/singbox/*
       ▼
 fnOS 网关 (trim_http_cgi)
       │  unix socket
@@ -155,7 +155,7 @@ cd /tmp/singbox-build && fnpack build
 
 ## 运行时数据
 
-都在 `TRIM_PKGVAR`（`/vol1/@appdata/com.singbox.server/`）：
+都在 `TRIM_PKGVAR`（`/vol1/@appdata/singbox/`）：
 
 | 文件 | 用途 |
 | --- | --- |

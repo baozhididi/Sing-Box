@@ -59,7 +59,7 @@
 
 ```
 Browser / fnOS App
-      │  /app/com-singbox-server/*
+      │  /app/singbox/*
       ▼
 fnOS gateway (trim_http_cgi)
       │  unix socket
@@ -155,7 +155,7 @@ cd /tmp/singbox-build && fnpack build
 
 ## Runtime data
 
-All under `TRIM_PKGVAR` (`/vol1/@appdata/com.singbox.server/`):
+All under `TRIM_PKGVAR` (`/vol1/@appdata/singbox/`):
 
 | File | Purpose |
 | --- | --- |

@@ -1,8 +1,8 @@
 #!/bin/bash
 set -u
 
-APPNAME="com.singbox.server"
-GATEWAY_PREFIX="/app/com-singbox-server"
+APPNAME="singbox"
+GATEWAY_PREFIX="/app/singbox"
 VAR_DIR="${TRIM_PKGVAR}"
 APPDEST="${TRIM_APPDEST}"
 APP_VER="${TRIM_APPVER:-1.0.1}"

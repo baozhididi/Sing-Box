@@ -76,7 +76,7 @@ cd /tmp/singbox-build && fnpack build
 
 ## 実行時データ
 
-すべて `TRIM_PKGVAR`（`/vol1/@appdata/com.singbox.server/`）にあります：`cache.db`、`sing-box.log`、`ports.conf`、`subscriptions.json`、`backup/`、`dashboard/`、`.install-id`。リポジトリやパッケージには含まれません。
+すべて `TRIM_PKGVAR`（`/vol1/@appdata/singbox/`）にあります：`cache.db`、`sing-box.log`、`ports.conf`、`subscriptions.json`、`backup/`、`dashboard/`、`.install-id`。リポジトリやパッケージには含まれません。
 
 ## 更新履歴
 

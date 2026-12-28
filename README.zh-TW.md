@@ -76,7 +76,7 @@ cd /tmp/singbox-build && fnpack build
 
 ## 運行資料
 
-都在 `TRIM_PKGVAR`（`/vol1/@appdata/com.singbox.server/`）：`cache.db`、`sing-box.log`、`ports.conf`、`subscriptions.json`、`backup/`、`dashboard/`、`.install-id`。原始碼與倉庫不含這些資料。
+都在 `TRIM_PKGVAR`（`/vol1/@appdata/singbox/`）：`cache.db`、`sing-box.log`、`ports.conf`、`subscriptions.json`、`backup/`、`dashboard/`、`.install-id`。原始碼與倉庫不含這些資料。
 
 ## 更新日誌
 
