@@ -205,17 +205,33 @@
       b.disabled = false; state();
     }).catch(function(e){ msg($('cfg-msg'), '请求失败：' + e, false); b.disabled = false; });
   };
+  function fmtStamp(name){
+    var m = /config-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(name || '');
+    if (!m) return name;
+    return m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5] + ':' + m[6];
+  }
+  function fmtSize(n){
+    n = n || 0;
+    return n >= 1024 ? (n / 1024).toFixed(1) + ' KB' : n + ' B';
+  }
   $('btn-backups').onclick = function(){
     api('config/backups').then(function(j){
-      var items = j.items || [];
-      if (!items.length) return msg($('cfg-msg'), '还没有备份', false);
-      var names = items.map(function(i){ return i.name; });
-      var pick = prompt('输入要恢复的备份名（新→旧）：\n\n' + names.slice().reverse().join('\n'), names[names.length-1]);
-      if (!pick) return;
-      api('config/restore', {method:'POST', body:{name: pick}}).then(function(x){
-        if (x.content) $('cfg').value = x.content;
-        msg($('cfg-msg'), x.message || x.error, x.ok);
-        state();
+      var items = (j.items || []).slice().reverse();
+      if (!items.length){
+        SB.alert({icon:'info', title:'还没有备份', text:'每次保存配置时都会自动生成一份备份。', okText:'知道了'});
+        return;
+      }
+      SB.choose({
+        icon:'restore', title:'恢复配置备份', text:'选择要恢复的备份，恢复前会先校验，通过后自动重载服务。',
+        okText:'恢复此备份', cancelText:'取消',
+        options: items.map(function(i){ return {value:i.name, label:fmtStamp(i.name), sub:fmtSize(i.size)}; })
+      }).then(function(name){
+        if (!name) return;
+        api('config/restore', {method:'POST', body:{name: name}}).then(function(x){
+          if (x.content) $('cfg').value = x.content;
+          msg($('cfg-msg'), x.message || x.error, x.ok);
+          state();
+        });
       });
     });
   };
@@ -265,9 +281,16 @@
       acts.className = 'sub-acts';
       acts.appendChild(iconBtn('', '编辑', ICON_EDIT, function(){ openSubModal(i); }));
       acts.appendChild(iconBtn('danger', '删除', ICON_TRASH, function(){
-        if (!confirm('删除订阅「' + (it.name || it.url) + '」？')) return;
-        subs.splice(i,1);
-        renderSubs();
+        SB.confirm({
+          icon:'trash', tone:'danger', title:'删除订阅？',
+          text:'「' + (it.name || it.url) + '」会从订阅列表移除，已导入的节点不受影响。',
+          okText:'删除', cancelText:'取消'
+        }).then(function(ok){
+          if (!ok) return;
+          subs.splice(i,1);
+          renderSubs();
+          saveSubs();
+        });
       }));
       row.appendChild(left); row.appendChild(acts);
       box.appendChild(row);
@@ -304,7 +327,10 @@
   subMask.onclick = function(e){ if (e.target === subMask) subMask.classList.remove('act'); };
   $('sub-ok').onclick = function(){
     var url = $('sub-url').value.trim();
-    if (!/^https?:\/\//i.test(url)) { alert('订阅地址需要以 http:// 或 https:// 开头'); return; }
+    if (!/^https?:\/\//i.test(url)) {
+      SB.alert({icon:'warn', tone:'danger', title:'订阅地址无效', text:'订阅地址需要以 http:// 或 https:// 开头。', okText:'知道了'});
+      return;
+    }
     var item = {
       name: $('sub-name').value.trim(),
       url: url,
@@ -314,6 +340,7 @@
     if (subEditIdx >= 0) subs[subEditIdx] = item; else subs.push(item);
     subMask.classList.remove('act');
     renderSubs();
+    saveSubs();
   };
   $('btn-preview').onclick = function(){
     if (!picked().length) return msg($('sub-msg'), '先在列表里勾选要拉取的订阅', false);
@@ -336,15 +363,31 @@
   };
   $('btn-apply').onclick = function(){
     if (!picked().length) return msg($('sub-msg'), '先在列表里勾选要导入的订阅', false);
-    if (!confirm('导入会把当前配置的 outbounds 换成订阅节点（inbounds/experimental 保留），并重载服务。继续？')) return;
-    var b = $('btn-apply'); b.disabled = true;
-    msg($('sub-msg'), '拉取并生成配置中…', true);
-    saveSubs().then(function(){
-      api('sub/apply', {method:'POST', body:{items: subs}}).then(function(j){
-        msg($('sub-msg'), (j.message || j.error || '失败') + (j.notes ? '\n' + j.notes.join('\n') : ''), j.ok);
-        b.disabled = false; state();
-        if (j.ok) api('config').then(function(c){ $('cfg').value = c.content || ''; });
-      }).catch(function(e){ msg($('sub-msg'), '请求失败：' + e, false); b.disabled = false; });
+    SB.confirm({
+      icon:'import', title:'保存并导入订阅？',
+      html:'将用选中订阅解析出的节点替换当前配置的 <b>outbounds</b>（inbounds / experimental 保留），随后重载 Sing-Box 服务。<br>正在使用的连接会短暂中断；校验或重载失败会自动回滚。',
+      okText:'导入并重载', cancelText:'取消'
+    }).then(function(ok){
+      if (!ok) return;
+      var b = $('btn-apply'); b.disabled = true;
+      msg($('sub-msg'), '拉取并生成配置中…', true);
+      saveSubs().then(function(){
+        api('sub/apply', {method:'POST', body:{items: subs}}).then(function(j){
+          b.disabled = false; state();
+          if (j.ok){
+            msg($('sub-msg'), '', true);
+            SB.alert({icon:'check', title:'导入完成', html:'已导入 <b>' + j.count + ' 个节点</b>并重载服务。', okText:'完成'});
+            api('config').then(function(c){ $('cfg').value = c.content || ''; });
+          } else {
+            var txt = (j.error || '失败') + (j.notes && j.notes.length ? '\n' + j.notes.join('\n') : '');
+            msg($('sub-msg'), txt, false);
+            SB.alert({icon:'warn', tone:'danger', title:'导入失败', text: txt, okText:'知道了'});
+          }
+        }).catch(function(e){
+          msg($('sub-msg'), '请求失败：' + e, false);
+          b.disabled = false;
+        });
+      });
     });
   };
 

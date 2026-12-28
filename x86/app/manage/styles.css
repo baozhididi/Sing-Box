@@ -163,3 +163,35 @@ a{color:var(--acc)}
 .notice-list li b{color:var(--fg);font-weight:600}
 .notice-note{font-size:12px;color:var(--dim);line-height:1.7;margin-top:8px}
 .notice .modal-actions{margin-top:18px}
+
+/* 通用操作弹窗 */
+.modal.dialog{width:min(440px,100%);padding:20px 22px 18px}
+.modal-ico.danger{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.modal-ico.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.modal.dialog .modal-text{text-align:left;margin-top:2px}
+.modal-list{display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:min(46vh,320px);
+  overflow:auto;padding-right:2px;text-align:left}
+.modal-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--fg);font-size:12.5px;text-align:left;box-shadow:none;transform:none!important}
+.modal-opt:hover{border-color:var(--acc);background:var(--acc-soft);color:var(--fg);
+  box-shadow:none;transform:none!important}
+.modal-opt.act{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.modal-opt .opt-main{font-family:ui-monospace,Menlo,monospace;font-size:12px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.modal-opt .opt-sub{font-size:11px;color:var(--dim);flex:none}
+.modal-opt.act .opt-sub{color:var(--acc)}
+.modal.dialog .modal-actions{margin-top:18px}
+.modal-actions button.primary.danger{background:var(--bad);border-color:var(--bad);
+  box-shadow:0 2px 8px color-mix(in srgb,var(--bad) 35%,transparent)}
+.modal-actions button.primary.danger:hover{background:var(--bad);color:#fff;filter:brightness(1.06)}
+.modal-list{margin-top:14px;max-height:min(46vh,320px);overflow:auto;display:flex;flex-direction:column;gap:6px;
+  text-align:left;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--bg)}
+.modal-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:9px 11px;
+  border-radius:8px;border:1px solid transparent;background:transparent;box-shadow:none;
+  font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--fg)}
+.modal-opt:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--acc);
+  background:var(--acc-soft);transform:none;box-shadow:none}
+.modal-opt.act{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.modal-opt .opt-sub{font-size:11.5px;color:var(--dim);flex:none}
+.modal-text{max-height:min(46vh,340px);overflow:auto}
