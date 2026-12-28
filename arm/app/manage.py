@@ -917,7 +917,7 @@ def collect_nodes(items):
 
 
 def handle(method, path, headers, body):
-    """path 已剥掉网关前缀。返回 (status, headers, body) 或 None（不归我管）。"""
+    """path 已剥掉网关前缀。返回 (status, headers, body) 或 None。"""
     if path == "/manage":
         return 302, [(b"Location", b"./manage/")], b""
     if path.startswith("/manage/"):

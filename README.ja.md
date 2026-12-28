@@ -23,7 +23,7 @@
 
 - **ネイティブプロセス**：Docker レイヤーなし、アプリと共に起動/停止
 - **管理ページ**：設定の編集、検証、バックアップ/復元、リロード、購読のインポートをブラウザから
-- **公式ダッシュボード**：sing-box 公式 Web ダッシュボードをそのまま同梱
+- **公式ダッシュボード**：sing-box 公式 Web ダッシュボード（fnOS ゲートウェイ向けに調整）を同梱
 - **ウィザードインストール**：インストール時にポートを指定
 
 ## 機能
@@ -35,7 +35,7 @@
 - 対応形式：sing-box `outbounds`、Clash / Mihomo `proxies`、base64 ノードリスト、ss / vmess / vless / trojan / hysteria2 / tuic / socks / http リンク（reality、ws、grpc、httpupgrade、obfs 対応）
 - インポート生成：ノード + `auto`（urltest）+ `proxy`（selector）+ `direct`
 - 公式ダッシュボード右下に「設定」フローティングボタン（fnOS アプリゲートウェイ経由時のみ表示）
-- 初回にパネルアクセス案内を表示（モバイルアプリの中継モードはパネルポートを転送しないため、Cloudflare Tunnel の逆プロキシを推奨）。詳細は「情報」ページ
+- パネルアクセス案内：モバイルアプリの中継モードはパネルポートを転送しません。モバイルアプリでパネルを使うには、Cloudflare Tunnel でパネルポートを逆プロキシし、アプリ入口にそのアドレスを入力します。詳細は「情報 → Cloudflare Tunnel」
 
 ## ポート
 
@@ -63,7 +63,7 @@
 
 ## 開発とビルド
 
-上流バイナリはリポジトリに含まれません。ビルド前に配置してください：
+リポジトリには上流バイナリが含まれていません。ビルド前に準備してください：
 
 - `app/bin/sing-box`：sing-box 公式リリース（**1.14.11**）
 - `app/bin/libcronet.so`：同リリースの cronet ライブラリ
@@ -76,7 +76,7 @@ cd /tmp/singbox-build && fnpack build
 
 ## 実行時データ
 
-すべて `TRIM_PKGVAR`（`/vol1/@appdata/singbox/`）にあります：`cache.db`、`sing-box.log`、`ports.conf`、`subscriptions.json`、`backup/`、`dashboard/`、`.install-id`。リポジトリやパッケージには含まれません。
+すべて `TRIM_PKGVAR`（`/vol1/@appdata/singbox/`）にあります：`cache.db`、`sing-box.log`、`ports.conf`、`subscriptions.json`、`backup/`、`dashboard/`、`.install-id`。
 
 ## 更新履歴
 

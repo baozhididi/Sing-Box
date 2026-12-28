@@ -23,7 +23,7 @@
 
 - **原生程序**：sing-box 直接跑在 NAS 上，沒有 Docker 層，隨應用啟動/停止
 - **管理頁**：線上編輯設定、校驗、備份/還原、重載服務、匯入訂閱，不用 SSH
-- **官方面板**：內建官方 Web 控制面板（原樣打包），手機瀏覽器也能用
+- **官方面板**：內建 sing-box 官方 Web 控制面板（已針對 fnOS 閘道適配），桌面與手機瀏覽器皆可使用
 - **嚮導安裝**：安裝時自訂連接埠
 
 ## 功能特性
@@ -35,7 +35,7 @@
 - 支援格式：sing-box `outbounds`、Clash / Mihomo `proxies`、base64 節點列表、ss / vmess / vless / trojan / hysteria2 / tuic / socks / http 連結（含 reality、ws、grpc、httpupgrade、obfs）
 - 匯入生成：節點 + `auto`（urltest）+ `proxy`（selector）+ `direct`
 - 官方 dashboard 右下角有懸浮「設定」按鈕返回管理頁（僅 fnOS 應用閘道路徑顯示）
-- 首次開啟提示面板存取說明（手機 App 中繼模式不轉發面板埠，建議用 Cloudflare Tunnel 反向代理），「關於」頁有完整步驟
+- 面板存取說明：手機 App 中繼模式不轉發面板埠；如需在手機 App 使用面板，可透過 Cloudflare Tunnel 反向代理面板埠並在 App 入口填入該地址，詳見「關於 → Cloudflare Tunnel」
 
 ## 連接埠
 
@@ -63,7 +63,7 @@
 
 ## 開發與建置
 
-上游二進位不入庫，建置前先放回：
+倉庫不包含上游二進位，建置前需準備：
 
 - `app/bin/sing-box`：sing-box 官方 release（**1.14.11**）
 - `app/bin/libcronet.so`：同 release 的 cronet 庫
@@ -76,7 +76,7 @@ cd /tmp/singbox-build && fnpack build
 
 ## 運行資料
 
-都在 `TRIM_PKGVAR`（`/vol1/@appdata/singbox/`）：`cache.db`、`sing-box.log`、`ports.conf`、`subscriptions.json`、`backup/`、`dashboard/`、`.install-id`。原始碼與倉庫不含這些資料。
+都在 `TRIM_PKGVAR`（`/vol1/@appdata/singbox/`）：`cache.db`、`sing-box.log`、`ports.conf`、`subscriptions.json`、`backup/`、`dashboard/`、`.install-id`。
 
 ## 更新日誌
 

@@ -23,7 +23,7 @@
 
 - **Native process**: sing-box runs directly on the NAS, no Docker layer, starts/stops with the app
 - **Manager page**: edit config, validate, backup/restore, reload, import subscriptions from the browser — no SSH
-- **Official dashboard**: the sing-box Web dashboard bundled as-is, works in mobile browsers too
+- **Official dashboard**: the official sing-box Web dashboard (adapted for the fnOS gateway), accessible in desktop and mobile browsers
 - **Wizard install**: choose your ports during install, ready to use after
 
 ## Features
@@ -39,9 +39,9 @@
 
 **Official Web dashboard**
 
-- Bundled as-is; a floating **配置 (Config)** button at the bottom-right returns to the manager page (only shown on the fnOS app gateway path)
-- Access note: the mobile app's relay mode only forwards the app entry and does not forward the panel port, so direct access is refused. Workaround: expose the panel port (default `52778`) via **Cloudflare Tunnel** and enter that address in the app. The notice appears on first open; full steps are in Settings → About
-- First-run notice is shown once per installation
+- Official dashboard included with fnOS gateway adaptation; a floating **配置 (Config)** button at the bottom-right returns to the manager page (only shown on the fnOS app gateway path)
+- Access note: the mobile app's relay mode forwards only the app entry and not the panel port. To use the panel in the mobile app, expose the panel port (default `52778`) via a **Cloudflare Tunnel** reverse proxy and enter that address in the app entry. See Settings → About → Cloudflare Tunnel for details
+- The access note is shown once per installation
 
 **About page**
 
@@ -95,7 +95,7 @@ x86/
 ├── wizard/                 # install wizard (ports)
 ├── config/                 # permissions and resources
 └── app/
-    ├── bin/                # upstream sing-box binaries (not in repo, see below)
+    ├── bin/                # upstream sing-box binaries (prepare separately, see below)
     ├── dashboard/          # official sing-box-dashboard build
     ├── manage/             # manager pages (index / logs / settings + common.js + styles.css)
     ├── manage.py           # manager API (config, subs, logs, status)
@@ -121,32 +121,32 @@ x86/
 | Panel / API port | 52778 | loopback only, sing-box `services/api` + dashboard |
 | Config file | `/vol1/@appshare/sing-box/config.json` | shared dir `sing-box` |
 
-To change ports, re-run the wizard. On start `manage.py sync-ports` aligns inbound and `services/api` ports in `config.json` (backed up first).
+To change ports, use the install/config wizard. On start, the app automatically aligns the inbound and `services/api` ports in `config.json` (backed up first).
 
 ## Panel access notes (important)
 
-- The native dashboard works in a **browser** through the fnOS app entry
-- The mobile app's **relay mode** does not forward the panel port — access is refused by design
-- Current workaround: configure a **Cloudflare Tunnel** reverse proxy for the panel port (default `52778`) and use that address in the app; Cloudflare Access is recommended
+- The native dashboard works in **desktop and mobile browsers** through the fnOS app entry
+- The mobile app's **relay mode** forwards only the app entry and not the panel port; direct access is refused by design
+- To use the panel in the mobile app, configure a **Cloudflare Tunnel** reverse proxy for the panel port (default `52778`) and enter that address in the app entry; enabling Cloudflare Access is recommended
 
 ## Development & build
 
-Upstream binaries are not in the repo; put them back before building:
+Upstream binaries are not included in the repository; prepare them before building:
 
-- `app/bin/sing-box`: official release (`linux-amd64` / `linux-arm64`, this project uses **1.14.11**) from [SagerNet/sing-box releases](https://github.com/SagerNet/sing-box/releases)
+- `app/bin/sing-box`: official release (`linux-amd64` / `linux-arm64`, this version uses **1.14.11**) from [SagerNet/sing-box releases](https://github.com/SagerNet/sing-box/releases)
 - `app/bin/libcronet.so`: cronet lib from the same release if needed
 
 ```bash
-# 1. copy an arch dir to a temp dir and edit there
+# 1. copy an arch dir to a temp working dir
 cp -a x86 /tmp/singbox-build
 
-# 2. self-check (must pass)
+# 2. run pre-build check
 ./preflight.sh /tmp/singbox-build
 
-# 3. signed build (fnpack 1.3.x)
+# 3. signed build with fnpack 1.3.x
 cd /tmp/singbox-build && fnpack build
 
-# 4. uninstall old → install new → verify
+# 4. install in a test environment and verify the dashboard
 ```
 
 ## Runtime data
@@ -164,8 +164,6 @@ All under `TRIM_PKGVAR` (`/vol1/@appdata/singbox/`):
 | `backup/` | config backups (last 20) |
 | `dashboard/` | dashboard copy (synced from app dir on start) |
 | `.install-id` | per-install id (first-run notice) |
-
-None of these are in the repo or package.
 
 ## Changelog
 
