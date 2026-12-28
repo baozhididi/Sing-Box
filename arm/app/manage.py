@@ -29,6 +29,75 @@ BACKUP_DIR = os.path.join(VAR_DIR, "backup")
 MAX_BODY = 4 * 1024 * 1024
 MAX_SUB = 4 * 1024 * 1024
 RESERVED_TAGS = {"proxy", "auto", "direct", "block", "dns"}
+
+COUNTRIES = [
+    ("HK", "香港", "🇭🇰"), ("SG", "新加坡", "🇸🇬"), ("JP", "日本", "🇯🇵"),
+    ("US", "美国", "🇺🇸"), ("TW", "台湾", "🇹🇼"), ("DE", "德国", "🇩🇪"),
+    ("UK", "英国", "🇬🇧"),
+]
+GROUP_AUTO = "自动测速"
+PROBE_URL = "https://www.gstatic.com/generate_204"
+MAX_RATE = 2.0
+RATE_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*倍率")
+CC_RE = re.compile(r"^([A-Z]{2})[-_]")
+
+AI_DOMAINS = [
+    "openai.com", "chatgpt.com", "chat.com", "oaistatic.com", "oaiusercontent.com",
+    "sora.com", "anthropic.com", "claude.ai", "claudeusercontent.com",
+    "gemini.google.com", "aistudio.google.com", "ai.google.dev",
+    "generativelanguage.googleapis.com", "makersuite.google.com",
+    "openrouter.ai", "perplexity.ai", "x.ai", "grok.com",
+    "huggingface.co", "hf.co", "mistral.ai", "groq.com", "together.ai",
+    "replicate.com", "fireworks.ai", "deepinfra.com", "stability.ai",
+    "elevenlabs.io", "suno.com", "midjourney.com", "runwayml.com", "poe.com",
+    "copilot.microsoft.com", "cursor.com", "api2d.com", "cohere.com",
+    "google.com", "googleapis.com", "gstatic.com", "googleusercontent.com",
+    "googleusercontent.cn", "googlevideo.com", "googlesyndication.com",
+    "googletagmanager.com", "google-analytics.com", "googleadservices.com",
+    "1e100.net", "google.co.jp", "google.co.uk", "google.com.hk",
+    "google.com.tw", "google.com.sg", "google.com.au", "google.de",
+    "google.fr", "google.ca", "google.co.in", "youtube.com", "youtu.be",
+    "ytimg.com", "ggpht.com", "goog.com", "withgoogle.com",
+    "antigravity.google", "antigravity.google.com", "daily-cloudcode-pa.googleapis.com",
+    "cloudcode-pa.googleapis.com", "oauth2.googleapis.com", "accounts.google.com",
+]
+
+DOMESTIC_AI_DOMAINS = [
+    "deepseek.com", "deepseek.ai", "qianwenaiapi.com",
+    "aliyuncs.com", "dashscope.aliyuncs.com", "bailian.aliyun.com", "tongyi.aliyun.com",
+    "volces.com", "volcengine.com", "doubao.com", "jimeng.jianying.com",
+    "bigmodel.cn", "zhipuai.cn", "chatglm.cn",
+    "moonshot.cn", "kimi.com", "moonshot.ai",
+    "baidubce.com", "yiyan.baidu.com", "wenxin.baidu.com", "qianfan.baidubce.com",
+    "xfyun.cn", "xf-yun.com",
+    "minimaxi.com", "hailuoai.com", "hailuoai.video",
+    "hunyuan.tencent.com", "yuanbao.tencent.com",
+    "stepfun.com", "stepfun.ai",
+    "sensetime.com", "sensenova.cn", "sensechat.sensetime.com",
+    "lingyiwanwu.com", "01.ai",
+    "siliconflow.cn", "siliconflow.com",
+    "baichuan-ai.com", "modelscope.cn",
+    "coze.cn", "klingai.com", "kling.kuaishou.com",
+]
+
+
+def _rate(tag):
+    m = RATE_RE.search(tag or "")
+    return float(m.group(1)) if m else None
+
+
+def _rate_key(tag):
+    r = _rate(tag)
+    return r if r is not None else 99.0
+
+
+def _node_cc(tag):
+    m = CC_RE.match(tag or "")
+    return m.group(1) if m else None
+
+
+def _ruleset(tag):
+    return {"tag": tag, "type": "local", "path": os.path.join(APPDEST, "ruleset", tag + ".srs")}
 _restart_lock = threading.Lock()
 
 
@@ -709,34 +778,81 @@ def fetch_subscription(url, ua=""):
 
 
 def build_config(current_text, nodes, selector=True):
+    """按拓扑生成配置：每国 urltest 分组 + 自动测速（选国家）+ AI/国内分流。"""
     try:
         cfg = json.loads(current_text) if current_text.strip() else {}
     except Exception:
         cfg = {}
     nodes = dedupe_tags(nodes)
-    tags = [n["tag"] for n in nodes]
-    outs = list(nodes)
-    if selector and len(tags) > 1:
-        outs.append({
-            "type": "urltest",
-            "tag": "auto",
-            "outbounds": tags,
-            "url": "http://www.gstatic.com/generate_204",
-            "interval": "10m",
-            "tolerance": 50,
+
+    by_cc = {}
+    for n in nodes:
+        cc = _node_cc(n["tag"])
+        if cc:
+            by_cc.setdefault(cc, []).append(n["tag"])
+
+    groups, country_groups = [], {}
+    for cc, name, flag in COUNTRIES:
+        if cc in by_cc:
+            members = sorted(by_cc[cc], key=lambda t: (_rate_key(t), t))
+            tag = "%s %s" % (flag, name)
+            country_groups[cc] = tag
+            groups.append({
+                "type": "urltest", "tag": tag, "outbounds": members,
+                "url": PROBE_URL, "interval": "1h", "tolerance": 50, "idle_timeout": "2h",
+            })
+
+    auto_members = [country_groups[c] for c, _, _ in COUNTRIES if c in country_groups]
+    outbounds = list(nodes) + [{"type": "direct", "tag": "direct"}]
+    final = "direct"
+    if auto_members:
+        outbounds.append({
+            "type": "selector", "tag": GROUP_AUTO,
+            "outbounds": auto_members, "default": auto_members[0],
         })
-        outs.append({"type": "selector", "tag": "proxy", "outbounds": ["auto"] + tags, "default": "auto"})
-        final = "proxy"
-    elif tags:
-        outs.append({"type": "selector", "tag": "proxy", "outbounds": tags, "default": tags[0]})
-        final = "proxy"
-    else:
-        final = "direct"
-    outs.append({"type": "direct", "tag": "direct"})
-    cfg["outbounds"] = outs
-    route = cfg.get("route") if isinstance(cfg.get("route"), dict) else {}
-    route["final"] = final
-    cfg["route"] = route
+        outbounds.extend(groups)
+        final = GROUP_AUTO
+    cfg["outbounds"] = outbounds
+
+    rules = [
+        {"action": "sniff"},
+        {"protocol": "dns", "action": "hijack-dns"},
+        {"domain_suffix": DOMESTIC_AI_DOMAINS, "outbound": "direct"},
+        {"clash_mode": "关闭代理", "outbound": "direct"},
+        {"clash_mode": "全局代理", "outbound": final},
+    ]
+    if "US" in country_groups:
+        rules.append({"domain_suffix": AI_DOMAINS, "outbound": country_groups["US"]})
+    rules += [
+        {"rule_set": ["geosite-cn", "geoip-cn"], "outbound": "direct"},
+        {"ip_is_private": True, "outbound": "direct"},
+        {"rule_set": ["category-ads-all"], "action": "reject"},
+        {"rule_set": ["geosite-telegram"], "outbound": final},
+        {"outbound": final},
+    ]
+    cfg["route"] = {
+        "auto_detect_interface": True,
+        "rule_set": [
+            _ruleset("geosite-telegram"), _ruleset("geosite-cn"),
+            _ruleset("category-ads-all"), _ruleset("geoip-cn"),
+        ],
+        "default_domain_resolver": "remote",
+        "rules": rules,
+    }
+    cfg["dns"] = {
+        "servers": [
+            {"type": "udp", "tag": "remote", "server": "1.1.1.1", "server_port": 53, "detour": final},
+            {"type": "https", "tag": "local", "server": "223.5.5.5"},
+        ],
+        "rules": [
+            {"clash_mode": "全局代理", "server": "remote"},
+            {"clash_mode": "关闭代理", "server": "local"},
+            {"rule_set": ["geosite-cn"], "server": "local"},
+            {"rule_set": ["geosite-telegram"], "server": "remote"},
+        ],
+        "final": "remote",
+        "strategy": "ipv4_only",
+    }
     return json.dumps(cfg, ensure_ascii=False, indent=2) + "\n"
 
 
@@ -763,8 +879,13 @@ def collect_nodes(items):
             text = fetch_subscription(it.get("url", ""), it.get("ua") or "")
             fmt, got, warn = parse_subscription(text, it.get("name", ""))
             if got:
-                nodes.extend(got)
-                notes.append("%s：%d 个节点（%s）" % (it.get("name") or it.get("url"), len(got), fmt))
+                kept = [n for n in got if not (_rate(n.get("tag")) is not None and _rate(n.get("tag")) >= MAX_RATE)]
+                dropped = len(got) - len(kept)
+                nodes.extend(kept)
+                note = "%s：%d 个节点（%s）" % (it.get("name") or it.get("url"), len(kept), fmt)
+                if dropped:
+                    note += "，剔除高倍率 %d 个" % dropped
+                notes.append(note)
             else:
                 notes.append("%s：%s" % (it.get("name") or it.get("url"), warn or "没有节点"))
         except Exception as exc:
