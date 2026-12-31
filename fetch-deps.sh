@@ -1,8 +1,7 @@
 #!/bin/bash
-# fetch-deps.sh — 一键准备构建依赖（新 clone 后先跑这个）
-# 从 sing-box 官方 Release 拉取 x86/arm 内核到 src/<arch>/app/bin，
-# 之后直接 fnpack build 打包即可。包内已有内核时自动跳过。
-# 可选环境变量：SING_BOX_VERSION（默认 1.14.11）、SING_BOX_DL_PROXY（下载代理）
+# Fetch official sing-box release binaries for the x86 and arm build baselines.
+# Usage: bash fetch-deps.sh   (default version: 1.14.11; override with SING_BOX_VERSION)
+# Optional proxy fallback: SING_BOX_DL_PROXY (e.g. 127.0.0.1:2334)
 set -eu
 cd "$(dirname "$0")"
 SB_VERSION="${SING_BOX_VERSION:-1.14.11}"

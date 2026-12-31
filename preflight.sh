@@ -14,15 +14,15 @@ if find "$DIR" \( -name '__pycache__' -o -name '*.pyc' \) | grep -q .; then
     bad "存在 __pycache__ 或 .pyc"
 fi
 
-for f in cache.db config.json ports.conf dashboard.version sing-box.log proxy.log info.log sing-box.pid proxy.pid app.sock; do
+for f in app.sock cache.db config.json ports.conf dashboard.version sing-box.log proxy.log info.log client.log subscriptions.json sing-box.pid proxy.pid; do
     if find "$DIR" -name "$f" | grep -q .; then
         bad "存在运行数据文件: $f"
     fi
 done
 
-PATFILE="${BARK_PATTERNS_FILE:-$(dirname "$0")/.private-patterns}"
+PATFILE="${SB_PATTERNS_FILE:-$(dirname "$0")/.private-patterns}"
 if [ -r "$PATFILE" ]; then
-    HITS=$(grep -rn -E -f "$PATFILE" "$DIR" --exclude='*.fpk' --exclude='*.tgz' --exclude='sing-box' --exclude='libcronet.so' --exclude-dir='dashboard' 2>/dev/null | grep -v 'manifest' | grep -v 'github.com/baozhididi/Sing-Box' | head -20)
+    HITS=$(grep -rnI -E -f "$PATFILE" "$DIR" --exclude='*.fpk' --exclude='*.tgz' --exclude='sing-box' --exclude='libcronet.so' --exclude='LICENSE' --exclude='ICON*' --exclude='*.png' --exclude-dir='dashboard' 2>/dev/null | grep -v 'manifest' | grep -v 'github.com/baozhididi/Sing-Box' | head -20)
     if [ -n "$HITS" ]; then
         say "  发现个人信息/环境痕迹:"
         say "$HITS"
@@ -32,7 +32,7 @@ else
     say "  提示: 未找到可选检查词表，已跳过个人信息检查"
 fi
 
-LEAK=$(grep -rn -E '([0-9]{1,3}\.){3}[0-9]{1,3}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}' "$DIR" --exclude='*.fpk' --exclude='*.tgz' --exclude='sing-box' --exclude='libcronet.so' --exclude='LICENSE' --exclude-dir='dashboard' 2>/dev/null | grep -v -E '127\.0\.0\.1|0\.0\.0\.0|8\.8\.8\.8|1\.1\.1\.1|223\.5\.5\.5' | head -10)
+LEAK=$(grep -rnI -E '([0-9]{1,3}\.){3}[0-9]{1,3}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}' "$DIR" --exclude='*.fpk' --exclude='*.tgz' --exclude='sing-box' --exclude='libcronet.so' --exclude='LICENSE' --exclude='ICON*' --exclude='*.png' --exclude-dir='dashboard' 2>/dev/null | grep -v -E '127\.0\.0\.1|127\.0\.0\.0/8|0\.0\.0\.0|0\.0\.0\.0/8|8\.8\.8\.8|1\.1\.1\.1|223\.5\.5\.5|100\.100\.100\.100|10\.0\.0\.0/24|github\.com/baozhididi/Sing-Box' | grep -v -E '<(path|circle|rect|g|svg|defs|sodipodi|linearGradient|radialGradient)' | head -10)
 if [ -n "$LEAK" ]; then
     say "  发现 IP / 邮箱 / token 类敏感串:"
     say "$LEAK"

@@ -2,13 +2,16 @@
 __pycache__/
 *.pyc
 *.log
+*.sock
+*.pid
 cache.db
 ports.conf
 subscriptions.json
-client.log
+config.json
+dashboard.version
 .private-patterns
 
-# 上游二进制不入库（见 README「开发与构建」）
+# 上游二进制不入库（见 fetch-deps.sh）
 x86/app/bin/sing-box
 arm/app/bin/sing-box
 x86/app/bin/libcronet.so
