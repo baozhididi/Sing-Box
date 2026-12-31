@@ -8,13 +8,25 @@
       "type": "socks",
       "tag": "socks-in",
       "listen": "0.0.0.0",
-      "listen_port": __SOCKS_PORT__
+      "listen_port": __SOCKS_PORT__,
+      "users": [
+        {
+          "username": "__PROXY_USER__",
+          "password": "__PROXY_PASS__"
+        }
+      ]
     },
     {
       "type": "mixed",
       "tag": "mixed-in",
       "listen": "0.0.0.0",
-      "listen_port": __MIXED_PORT__
+      "listen_port": __MIXED_PORT__,
+      "users": [
+        {
+          "username": "__PROXY_USER__",
+          "password": "__PROXY_PASS__"
+        }
+      ]
     }
   ],
   "outbounds": [
@@ -25,6 +37,19 @@
   ],
   "route": {
     "auto_detect_interface": true,
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "domain": ["localhost"],
+        "action": "reject"
+      },
+      {
+        "ip_cidr": ["127.0.0.0/8", "::1/128", "0.0.0.0/8"],
+        "action": "reject"
+      }
+    ],
     "final": "direct"
   },
   "experimental": {
@@ -38,7 +63,7 @@
       "type": "api",
       "listen": "127.0.0.1",
       "listen_port": __API_PORT__,
-      "secret": "",
+      "secret": "__API_SECRET__",
       "dashboard": {
         "enabled": true,
         "path": "__DASHBOARD_PATH__"

@@ -59,6 +59,19 @@ load_ports() {
 
 save_ports() {
     printf 'SAVED_SOCKS_PORT=%s\nSAVED_MIXED_PORT=%s\nSAVED_API_PORT=%s\n' "$SOCKS_PORT" "$MIXED_PORT" "$API_PORT" > "$PORTS_CONF" 2>/dev/null || true
+    # 代理入站认证与 API 密钥（首次生成后持久化，重装不丢失）
+    if [ -r "$PORTS_CONF" ] && ! grep -q '^PROXY_USER=' "$PORTS_CONF" 2>/dev/null; then
+        {
+            printf 'PROXY_USER=u%s\n' "$(head -c 64 /dev/urandom | md5sum | cut -c1-8)"
+            printf 'PROXY_PASS=%s\n' "$(head -c 64 /dev/urandom | md5sum | cut -c1-16)"
+            printf 'API_SECRET=%s\n' "$(head -c 64 /dev/urandom | md5sum | cut -c1-24)"
+        } >> "$PORTS_CONF" 2>/dev/null || true
+    fi
+    chmod 600 "$PORTS_CONF" 2>/dev/null || true
+    . "$PORTS_CONF"
+    PROXY_USER="${PROXY_USER:-u$(head -c 64 /dev/urandom | md5sum | cut -c1-8)}"
+    PROXY_PASS="${PROXY_PASS:-$(head -c 64 /dev/urandom | md5sum | cut -c1-16)}"
+    API_SECRET="${API_SECRET:-$(head -c 64 /dev/urandom | md5sum | cut -c1-24)}"
 }
 
 load_config_dir() {
@@ -91,6 +104,9 @@ ensure_config() {
         [ -r "$TEMPLATE" ] || fail "默认配置模板缺失：$TEMPLATE"
         sed \
             -e "s|__SOCKS_PORT__|${SOCKS_PORT}|g" \
+            -e "s|__PROXY_USER__|${PROXY_USER}|g" \
+            -e "s|__PROXY_PASS__|${PROXY_PASS}|g" \
+            -e "s|__API_SECRET__|${API_SECRET}|g" \
             -e "s|__MIXED_PORT__|${MIXED_PORT}|g" \
             -e "s|__API_PORT__|${API_PORT}|g" \
             -e "s|__CACHE_PATH__|${VAR_DIR}/cache.db|g" \
@@ -113,6 +129,7 @@ sync_ports() {
     py=$(find_python) || return 0
     [ -f "${APPDEST}/manage.py" ] || return 0
     SOCKS_PORT="$SOCKS_PORT" MIXED_PORT="$MIXED_PORT" API_PORT="$API_PORT" \
+        PROXY_USER="$PROXY_USER" PROXY_PASS="$PROXY_PASS" API_SECRET="$API_SECRET" \
         TRIM_APPDEST="$APPDEST" VAR_DIR="$VAR_DIR" CONFIG_FILE="$CONFIG_FILE" \
         "$py" "${APPDEST}/manage.py" sync-ports >> "$INFO_LOG" 2>&1 || true
 }

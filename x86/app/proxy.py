@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import json
 import os
 import socket
 import socketserver
@@ -12,6 +13,31 @@ SOCKET_PATH = os.environ.get("GATEWAY_SOCKET_PATH") or os.path.join(os.environ.g
 TCP_LISTEN = os.environ.get("PROXY_LISTEN", "")
 LOCAL_PREFIX = "/manage"
 MAX_LOCAL_BODY = 4 * 1024 * 1024
+CONFIG_FILE = os.environ.get("CONFIG_FILE", "/vol1/@appshare/sing-box/config.json")
+_SECRET_CACHE = {"mtime": None, "secret": ""}
+
+
+def api_secret():
+    """读取当前配置的 services/api.secret（网关内代理自动补齐鉴权，公网直连仍校验 secret）。"""
+    try:
+        mtime = os.path.getmtime(CONFIG_FILE)
+    except OSError:
+        return ""
+    if _SECRET_CACHE["mtime"] != mtime:
+        secret = ""
+        try:
+            with open(CONFIG_FILE, "r", encoding="utf-8") as fh:
+                cfg = json.load(fh)
+            for sv in cfg.get("services") or []:
+                if isinstance(sv, dict) and sv.get("type") == "api":
+                    secret = str(sv.get("secret") or "")
+                    break
+        except Exception:
+            secret = ""
+        _SECRET_CACHE["mtime"] = mtime
+        _SECRET_CACHE["secret"] = secret
+    return _SECRET_CACHE["secret"]
+
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -113,6 +139,11 @@ class Handler(socketserver.BaseRequestHandler):
                 out_headers.append((k, v))
             if not upgrade:
                 out_headers.append((b"Connection", b"close"))
+            has_auth = any(k.lower() == b"authorization" and v.strip() for k, v in headers)
+            if not has_auth:
+                secret = api_secret()
+                if secret:
+                    out_headers.append((b"Authorization", b"Bearer " + secret.encode("utf-8")))
             upstream = socket.create_connection((UPSTREAM_HOST, UPSTREAM_PORT), timeout=10)
             req = ("%s %s %s\r\n" % (method, path, version)).encode("latin1")
             for k, v in out_headers:

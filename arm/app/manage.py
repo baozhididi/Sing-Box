@@ -164,6 +164,23 @@ def _ports():
     }
 
 
+
+def _proxy_auth():
+    """从 ports.conf 读取入站认证凭据，供管理页展示（仅管理员可见）。"""
+    out = {"user": "", "password": ""}
+    try:
+        with open(PORTS_CONF, "r", encoding="utf-8") as f:
+            for line in f:
+                k, _, v = line.strip().partition("=")
+                if k == "PROXY_USER":
+                    out["user"] = v
+                elif k == "PROXY_PASS":
+                    out["password"] = v
+    except OSError:
+        pass
+    return out
+
+
 def _running():
     try:
         with open(SB_PID, "r", encoding="utf-8") as f:
@@ -839,6 +856,8 @@ def build_config(current_text, nodes, selector=True):
     rules = [
         {"action": "sniff"},
         {"protocol": "dns", "action": "hijack-dns"},
+        {"domain": ["localhost"], "action": "reject"},
+        {"ip_cidr": ["127.0.0.0/8", "::1/128", "0.0.0.0/8"], "action": "reject"},
         {"domain_suffix": DOMESTIC_AI_DOMAINS, "outbound": "direct"},
         {"clash_mode": "关闭代理", "outbound": "direct"},
         {"clash_mode": "全局代理", "outbound": final},
@@ -971,6 +990,7 @@ def _api(method, action, headers, body):
             "pid": pid,
             "uptime": _uptime(pid),
             "ports": _ports(),
+            "proxyAuth": _proxy_auth(),
             "configFile": CONFIG_FILE,
             "nodeCount": node_count,
             "subsCount": len(load_subs()),
@@ -1138,6 +1158,46 @@ def sync_ports_cli():
     if api_port and str(api_sv.get("listen_port")) != str(api_port):
         changed.append("api: %s -> %s" % (api_sv.get("listen_port"), api_port))
         api_sv["listen_port"] = int(api_port)
+    # 入站认证与 API 密钥（升级旧配置时自动补齐）
+    puser = os.environ.get("PROXY_USER", "")
+    ppass = os.environ.get("PROXY_PASS", "")
+    asec = os.environ.get("API_SECRET", "")
+    if puser and ppass:
+        for ob in cfg.get("inbounds", []) if isinstance(cfg.get("inbounds"), list) else []:
+            if ob.get("tag") in ("socks-in", "mixed-in"):
+                users = ob.get("users")
+                if not (isinstance(users, list) and users
+                        and users[0].get("username") == puser
+                        and users[0].get("password") == ppass):
+                    changed.append("%s: 启用入站认证" % ob.get("tag"))
+                    ob["users"] = [{"username": puser, "password": ppass}]
+    if asec and api_sv.get("secret") != asec:
+        changed.append("api: 设置随机密钥")
+        api_sv["secret"] = asec
+    # 默认路由拒绝访问回环地址（防止局域网设备经代理访问 NAS 本机服务）
+    route = cfg.get("route")
+    if not isinstance(route, dict):
+        route = {}
+        cfg["route"] = route
+    rules = route.get("rules")
+    if not isinstance(rules, list):
+        rules = []
+        route["rules"] = rules
+    has_loop_reject = any(isinstance(r, dict) and r.get("action") == "reject"
+                          and isinstance(r.get("ip_cidr"), list)
+                          and "127.0.0.0/8" in r["ip_cidr"] for r in rules)
+    if not has_loop_reject:
+        pos = 0
+        for r in rules:
+            if isinstance(r, dict) and r.get("action") in ("sniff", "hijack-dns"):
+                pos = rules.index(r) + 1
+            else:
+                break
+        rules[pos:pos] = [
+            {"domain": ["localhost"], "action": "reject"},
+            {"ip_cidr": ["127.0.0.0/8", "::1/128", "0.0.0.0/8"], "action": "reject"},
+        ]
+        changed.append("route: 拒绝访问回环地址")
     dash = api_sv.get("dashboard")
     if not isinstance(dash, dict):
         dash = {}

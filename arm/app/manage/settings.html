@@ -144,8 +144,12 @@ main{padding:16px;display:block}
         <span class="pv" id="i-mixed">—</span>
       </div>
       <div class="portrow">
-        <span class="pl"><span class="pn">API / 面板</span><span class="pd">仅本机访问</span></span>
+        <span class="pl"><span class="pn">API / 面板</span><span class="pd">仅本机访问，已设随机密钥</span></span>
         <span class="pv" id="i-api">—</span>
+      </div>
+      <div class="portrow">
+        <span class="pl"><span class="pn">代理认证</span><span class="pd">SOCKS / 混合入站用户名与密码</span></span>
+        <span class="pv" id="i-pauth">—</span>
       </div>
     </div>
 
@@ -235,6 +239,8 @@ main{padding:16px;display:block}
     $('i-socks').textContent = p.socks || '—';
     $('i-mixed').textContent = p.mixed || '—';
     $('i-api').innerHTML = (p.api || '—') + ' <small>127.0.0.1</small>';
+    var pa = j.proxyAuth || {};
+    $('i-pauth').textContent = pa.user ? (pa.user + ' / ' + pa.password) : '—';
 
     $('i-p-config').textContent = paths.config || '—';
     $('i-p-data').textContent = paths.data || '—';
