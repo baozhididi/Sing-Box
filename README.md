@@ -135,10 +135,18 @@ x86/
 
 ## 开发与构建
 
-仓库不包含上游二进制，构建前需准备：
+仓库不包含上游二进制。**新环境一键准备依赖**：
 
-- `app/bin/sing-box`：sing-box 官方 release（`linux-amd64` / `linux-arm64`，本版本使用 **1.14.11**），来自 [SagerNet/sing-box releases](https://github.com/SagerNet/sing-box/releases)
-- `app/bin/libcronet.so`：同 release 中的 cronet 库（如需）
+```bash
+bash fetch-deps.sh
+```
+
+会自动从 sing-box 官方 release（本版本 **1.14.11**）拉取 `x86` / `arm` 两套内核
+（`app/bin/sing-box`、`libcronet.so`、LICENSE）到源码树；已有内核时自动跳过。
+直连失败会尝试 `SING_BOX_DL_PROXY` 或 docker0 网关代理。
+
+安装侧也有兜底：`app/fetch-core` 会在安装/首启发现内核缺失时自动拉取官方发行包，
+包内自带内核时不会触发，离线安装不受影响。
 
 ```bash
 # 1. 复制一个架构目录到临时工作目录

@@ -1,0 +1,71 @@
+#!/bin/bash
+# cmd/fetch-core — 新安装时自动拉取 sing-box 官方发行包
+# 用途：包内 bin/sing-box 或 libcronet.so 缺失时（如从源码仓库直接构建/精简安装），
+#       安装与首启阶段自动从官方 Release 下载，装完打开就能用。
+# 包内自带内核时此脚本不做任何事，安装仍然离线可用。
+set -u
+
+APPDEST="${TRIM_APPDEST:-}"
+if [ -z "$APPDEST" ]; then
+    APPDEST="$(cd "$(dirname "$0")/.." && pwd)"
+fi
+BIN_DIR="${APPDEST}/bin"
+SB_VERSION="${SING_BOX_VERSION:-1.14.11}"
+VAR_DIR="${TRIM_PKGVAR:-/tmp}"
+LOG="${VAR_DIR}/info.log"
+
+say() { echo "$(date '+%F %T') - [fetch-core] $1" >> "$LOG" 2>/dev/null; }
+
+need_fetch=0
+for f in sing-box libcronet.so; do
+    [ -s "${BIN_DIR}/$f" ] || need_fetch=1
+done
+[ "$need_fetch" = "1" ] || exit 0
+
+case "$(uname -m)" in
+    x86_64)  GOARCH=amd64 ;;
+    aarch64) GOARCH=arm64 ;;
+    *) say "fetch-core: 不支持的架构 $(uname -m)"; exit 1 ;;
+esac
+
+mkdir -p "$BIN_DIR" 2>/dev/null || { say "fetch-core: 无法创建 $BIN_DIR"; exit 1; }
+
+URL="https://github.com/SagerNet/sing-box/releases/download/v${SB_VERSION}/sing-box-${SB_VERSION}-linux-${GOARCH}.tar.gz"
+TMP="$(mktemp -d)" || { say "fetch-core: mktemp 失败"; exit 1; }
+trap 'rm -rf "$TMP"' EXIT
+
+say "fetch-core: 拉取 sing-box v${SB_VERSION} linux-${GOARCH}"
+dl() { curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 -o "$TMP/core.tgz" "$1" 2>>"$LOG"; }
+
+# 直连失败时依次尝试：SING_BOX_DL_PROXY、docker0 网关代理（运行时推导，不写死 IP）
+docker_gw() {
+    command -v ip >/dev/null 2>&1 || return 1
+    ip -4 addr show docker0 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1
+}
+
+if ! dl "$URL"; then
+    ok=""
+    for px in "${SING_BOX_DL_PROXY:-}" "$(docker_gw | sed 's/^$//;/^$/d;s/.*/&:2334/')"; do
+        [ -n "$px" ] || continue
+        say "fetch-core: 直连失败，改用代理 $px 重试"
+        if https_proxy="$px" dl "$URL"; then ok=1; break; fi
+    done
+    [ -n "$ok" ] || { say "fetch-core: 下载失败 $URL（可设 SING_BOX_DL_PROXY 后重试）"; exit 1; }
+fi
+
+tar -xzf "$TMP/core.tgz" -C "$TMP" || { say "fetch-core: 解压失败"; exit 1; }
+SRC_DIR="$TMP/sing-box-${SB_VERSION}-linux-${GOARCH}"
+[ -d "$SRC_DIR" ] || { say "fetch-core: 发行包目录异常 $SRC_DIR"; exit 1; }
+
+for f in sing-box libcronet.so LICENSE; do
+    [ -s "$SRC_DIR/$f" ] || { say "fetch-core: 发行包缺少 $f"; exit 1; }
+    cp "$SRC_DIR/$f" "${BIN_DIR}/$f.new" && mv "${BIN_DIR}/$f.new" "${BIN_DIR}/$f" || { say "fetch-core: 写入 $f 失败"; exit 1; }
+done
+chmod +x "${BIN_DIR}/sing-box" || true
+
+if ! "${BIN_DIR}/sing-box" version >/dev/null 2>&1; then
+    say "fetch-core: 下载的 sing-box 无法运行"
+    exit 1
+fi
+say "fetch-core: sing-box v${SB_VERSION} 就绪"
+exit 0

@@ -119,6 +119,9 @@ sync_ports() {
 
 start_singbox() {
     if pid_of "$SB_PID" >/dev/null; then return 0; fi
+    if [ ! -x "$BIN" ]; then
+        "$APPDEST/fetch-core" >/dev/null 2>&1 || true
+    fi
     [ -x "$BIN" ] || fail "sing-box 二进制不存在或不可执行：$BIN"
     : >> "$SB_LOG"
     (

@@ -1,4 +1,8 @@
 #!/bin/bash
 set -u
 mkdir -p "${TRIM_PKGVAR}" 2>/dev/null
+# 新安装：内核缺失时自动从官方 Release 拉取（包内自带时跳过）
+if [ -n "${TRIM_APPDEST:-}" ] && [ -f "${TRIM_APPDEST}/fetch-core" ]; then
+    "${TRIM_APPDEST}/fetch-core" || true
+fi
 exit 0
