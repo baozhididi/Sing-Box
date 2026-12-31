@@ -28,6 +28,7 @@
 
 ## 介面預覽
 
+> 介面預覽使用虛構的示範資料（網域、裝置名稱、金鑰與日誌均為範例）。
 | 設定編輯 | 訂閱匯入 |
 | --- | --- |
 | ![設定編輯](assets/screenshot-manage.png) | ![訂閱匯入](assets/screenshot-subscriptions.png) |

@@ -28,6 +28,7 @@
 
 ## 界面预览
 
+> 界面预览使用虚构的演示数据（域名、设备名、密钥与日志均为示例）。
 | 配置编辑 | 订阅导入 |
 | --- | --- |
 | ![配置编辑](assets/screenshot-manage.png) | ![订阅导入](assets/screenshot-subscriptions.png) |

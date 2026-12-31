@@ -28,6 +28,7 @@
 
 ## Screenshots
 
+> Screenshots use fictional demo data (domains, device names, keys and logs are examples).
 | Config editor | Subscription import |
 | --- | --- |
 | ![Config editor](assets/screenshot-manage.png) | ![Subscription import](assets/screenshot-subscriptions.png) |
