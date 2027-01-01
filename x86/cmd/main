@@ -58,20 +58,23 @@ load_ports() {
 }
 
 save_ports() {
-    printf 'SAVED_SOCKS_PORT=%s\nSAVED_MIXED_PORT=%s\nSAVED_API_PORT=%s\n' "$SOCKS_PORT" "$MIXED_PORT" "$API_PORT" > "$PORTS_CONF" 2>/dev/null || true
-    # 代理入站认证与 API 密钥（首次生成后持久化，重装不丢失）
-    if [ -r "$PORTS_CONF" ] && ! grep -q '^PROXY_USER=' "$PORTS_CONF" 2>/dev/null; then
-        {
-            printf 'PROXY_USER=u%s\n' "$(head -c 64 /dev/urandom | md5sum | cut -c1-8)"
-            printf 'PROXY_PASS=%s\n' "$(head -c 64 /dev/urandom | md5sum | cut -c1-16)"
-            printf 'API_SECRET=%s\n' "$(head -c 64 /dev/urandom | md5sum | cut -c1-24)"
-        } >> "$PORTS_CONF" 2>/dev/null || true
+    local old_user="" old_pass="" old_secret=""
+    if [ -r "$PORTS_CONF" ]; then
+        old_user=$(sed -n 's/^PROXY_USER=//p' "$PORTS_CONF" | head -n 1)
+        old_pass=$(sed -n 's/^PROXY_PASS=//p' "$PORTS_CONF" | head -n 1)
+        old_secret=$(sed -n 's/^API_SECRET=//p' "$PORTS_CONF" | head -n 1)
     fi
+    # 代理入站认证与 API 密钥（首次生成后持久化，重启/重装不丢失）
+    [ -n "$old_user" ] || old_user="u$(head -c 64 /dev/urandom | md5sum | cut -c1-8)"
+    [ -n "$old_pass" ] || old_pass="$(head -c 64 /dev/urandom | md5sum | cut -c1-16)"
+    [ -n "$old_secret" ] || old_secret="$(head -c 64 /dev/urandom | md5sum | cut -c1-24)"
+    printf 'SAVED_SOCKS_PORT=%s\nSAVED_MIXED_PORT=%s\nSAVED_API_PORT=%s\nPROXY_USER=%s\nPROXY_PASS=%s\nAPI_SECRET=%s\n' \
+        "$SOCKS_PORT" "$MIXED_PORT" "$API_PORT" "$old_user" "$old_pass" "$old_secret" > "$PORTS_CONF" 2>/dev/null || true
     chmod 600 "$PORTS_CONF" 2>/dev/null || true
-    . "$PORTS_CONF"
-    PROXY_USER="${PROXY_USER:-u$(head -c 64 /dev/urandom | md5sum | cut -c1-8)}"
-    PROXY_PASS="${PROXY_PASS:-$(head -c 64 /dev/urandom | md5sum | cut -c1-16)}"
-    API_SECRET="${API_SECRET:-$(head -c 64 /dev/urandom | md5sum | cut -c1-24)}"
+    [ -r "$PORTS_CONF" ] && . "$PORTS_CONF"
+    PROXY_USER="${PROXY_USER:-$old_user}"
+    PROXY_PASS="${PROXY_PASS:-$old_pass}"
+    API_SECRET="${API_SECRET:-$old_secret}"
 }
 
 load_config_dir() {
