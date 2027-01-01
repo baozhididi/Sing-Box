@@ -25,6 +25,7 @@
 - **Config & subscription manager**: the app entry; edit the config, validate, back up/restore, reload the service and import subscriptions from the browser — no SSH
 - **Official Web dashboard**: the official sing-box Web dashboard, adapted for the fnOS app gateway path
 - **Security hardening**: SOCKS / mixed inbounds get random username/password authentication, the API gets a random secret (the gateway proxy injects it automatically), and loopback targets are denied by default
+- **Hi-res icon**: app center and in-app icons are unified at 1024×1024 for crisp display on mobile
 
 ## Screenshots
 
@@ -117,7 +118,7 @@ Per-architecture directory (`x86/` or `arm/`):
 ```
 x86/ (or arm/)
 ├── manifest                # fnOS app manifest (platform = x86 / arm)
-├── ICON.PNG / ICON_256.PNG # app icons
+├── ICON.PNG / ICON_256.PNG # app icons (1024×1024 HD)
 ├── cmd/                    # lifecycle and install/config/upgrade callback scripts
 ├── wizard/                 # install, upgrade and config wizard (ports)
 ├── config/                 # permissions and resources
